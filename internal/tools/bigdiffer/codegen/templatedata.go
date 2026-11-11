@@ -95,6 +95,9 @@ func GenerateTemplateData(ui cli.Ui, cfTypeSchemaFile, resType, tfResourceType, 
 	if codeFeatures.UsesFrameworkJSONTypes {
 		templateData.ImportFrameworkJSONTypes = true
 	}
+	if codeFeatures.UsesFrameworkAttr {
+		templateData.ImportFrameworkAttr = true
+	}
 	if codeFeatures.UsesFrameworkTimeTypes {
 		templateData.ImportFrameworkTimeTypes = true
 	}
@@ -219,6 +222,7 @@ type TemplateData struct {
 	HasRequiredAttribute          bool
 	HasUpdateMethod               bool
 	ImportFrameworkTypes          bool
+	ImportFrameworkAttr           bool
 	ImportFrameworkJSONTypes      bool
 	ImportFrameworkTimeTypes      bool
 	ImportFrameworkValidator      bool

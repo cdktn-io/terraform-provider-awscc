@@ -206,3 +206,40 @@ func TestStringValidatorsCountCharacters(t *testing.T) {
 		})
 	}
 }
+
+func TestEmitterListOfListOfObjectAndEmptyStringDefault(t *testing.T) {
+	t.Parallel()
+
+	arrayType := cfschema.Type(cfschema.PropertyTypeArray)
+	objectType := cfschema.Type(cfschema.PropertyTypeObject)
+	stringType := cfschema.Type(cfschema.PropertyTypeString)
+	resource := &cfschema.Resource{Properties: map[string]*cfschema.Property{
+		"FilterGroups": {Type: &arrayType, Items: &cfschema.Property{Type: &arrayType, Items: &cfschema.Property{
+			Type:       &objectType,
+			Properties: map[string]*cfschema.Property{"Pattern": {Type: &stringType}},
+		}}},
+		"LogArn": {Type: &stringType, Default: ""},
+	}}
+
+	var w strings.Builder
+	names := make(map[string]string)
+	features, _, err := Emitter{CfResource: resource, Ui: cli.NewMockUi(), Writer: &w}.EmitRootPropertiesSchema("awscc_test_thing", names)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := w.String()
+	if want := `ElementType:types.ListType{ElemType:types.ObjectType{AttrTypes:map[string]attr.Type{
+"pattern":types.StringType,
+}}}`; !strings.Contains(got, want) {
+		t.Errorf("missing %s in\n%s", want, got)
+	}
+	if !features.UsesFrameworkAttr {
+		t.Error("UsesFrameworkAttr not set")
+	}
+	if names["pattern"] != "Pattern" {
+		t.Errorf("name map = %v", names)
+	}
+	if strings.Contains(got, `StaticString("")`) {
+		t.Errorf("empty-string default emitted:\n%s", got)
+	}
+}
