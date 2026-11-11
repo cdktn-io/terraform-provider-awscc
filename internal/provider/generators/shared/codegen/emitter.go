@@ -32,6 +32,7 @@ type Features struct {
 	UsesFrameworkTypes            bool // Uses a type from the terraform-plugin-framework/types package.
 	UsesFrameworkJSONTypes        bool // Uses a type from the terraform-plugin-framework-jsontypes/jsontypes package.
 	UsesFrameworkTimeTypes        bool // Uses a type from the terraform-plugin-framework-timetypes/timetypes package.
+	UsesFrameworkAttr             bool // Uses a type from the terraform-plugin-framework/attr package.
 	UsesInternalDefaultsPackage   bool // Uses a function from the internal/defaults package.
 	UsesInternalValidatorsPackage bool // Uses a function from the internal/validators package.
 	UsesRegexpInValidation        bool // Uses a type from the Go standard regexp package for attribute validation.
@@ -58,6 +59,7 @@ func (f Features) LogicalOr(features Features) Features {
 	result.UsesFrameworkTypes = f.UsesFrameworkTypes || features.UsesFrameworkTypes
 	result.UsesFrameworkJSONTypes = f.UsesFrameworkJSONTypes || features.UsesFrameworkJSONTypes
 	result.UsesFrameworkTimeTypes = f.UsesFrameworkTimeTypes || features.UsesFrameworkTimeTypes
+	result.UsesFrameworkAttr = f.UsesFrameworkAttr || features.UsesFrameworkAttr
 	result.UsesRegexpInValidation = f.UsesRegexpInValidation || features.UsesRegexpInValidation
 
 	return result
@@ -527,8 +529,12 @@ func (e Emitter) emitAttribute(tfType string, attributeNameMap map[string]string
 						return features, unsupportedTypeError(path, fmt.Sprintf("list of set of %s", nestedItemType))
 					}
 					features.UsesFrameworkTypes = true
+				} else if f, t, err := e.nestedListElementType(attributeNameMap, path, property.Items.Items); err != nil {
+					return features, err
 				} else {
-					return features, unsupportedTypeError(path, fmt.Sprintf("list of array of %s", itemType))
+					// List of list (#3380, CodeBuild Triggers/FilterGroups).
+					features = features.LogicalOr(f)
+					elementType = t
 				}
 				features.UsesFrameworkTypes = true
 			case cfschema.PropertyTypeObject:
@@ -1233,6 +1239,54 @@ func aggregateType(property *cfschema.Property) aggregate {
 	return aggregateList
 }
 
+// nestedListElementType returns the element type of a list nested in a list:
+// a primitive, or an object whose properties are all primitives. Object
+// attribute names are recorded like emitSchema records nested names.
+func (e Emitter) nestedListElementType(attributeNameMap map[string]string, path []string, items *cfschema.Property) (Features, string, error) {
+	var features Features
+	primitive := func(p *cfschema.Property) string {
+		switch p.Type.String() {
+		case cfschema.PropertyTypeBoolean:
+			return "types.BoolType"
+		case cfschema.PropertyTypeInteger:
+			return "types.Int64Type"
+		case cfschema.PropertyTypeNumber:
+			return "types.Float64Type"
+		case cfschema.PropertyTypeString:
+			return "types.StringType"
+		}
+		return ""
+	}
+	if t := primitive(items); t != "" {
+		return features, "types.ListType{ElemType:" + t + "}", nil
+	}
+	if items.Type.String() != cfschema.PropertyTypeObject || len(items.PatternProperties) > 0 || len(items.Properties) == 0 {
+		return features, "", unsupportedTypeError(path, "list of array of "+items.Type.String())
+	}
+	w := &strings.Builder{}
+	fprintf(w, "types.ListType{ElemType:types.ObjectType{AttrTypes:map[string]attr.Type{\n")
+	names := tfmaps.Keys(items.Properties)
+	sort.Strings(names)
+	for _, name := range names {
+		t := primitive(items.Properties[name])
+		if t == "" {
+			return features, "", unsupportedTypeError(path, "list of array of object with non-primitive property "+name)
+		}
+		tfAttributeName := naming.CloudFormationPropertyToTerraformAttribute(name)
+		if e.PathAwareNames {
+			attributeNameMap[strings.Join(append(slices.Clone(path), tfAttributeName), "/")] = name
+		} else if cfPropertyName, ok := attributeNameMap[tfAttributeName]; ok && cfPropertyName != name {
+			return features, "", fmt.Errorf("%s overwrites %s for Terraform attribute %s", name, cfPropertyName, tfAttributeName)
+		} else {
+			attributeNameMap[tfAttributeName] = name
+		}
+		fprintf(w, "%q:%s,\n", tfAttributeName, t)
+	}
+	fprintf(w, "}}}")
+	features.UsesFrameworkAttr = true
+	return features, w.String(), nil
+}
+
 func unsupportedTypeError(path []string, typ string) error {
 	return fmt.Errorf("%s is of unsupported type: %s", strings.Join(path, "/"), typ)
 }
@@ -1315,6 +1369,11 @@ func attributeDefaultValue(path []string, property *cfschema.Property) (Features
 			features.FrameworkDefaultsPackages = append(features.FrameworkDefaultsPackages, "stringdefault")
 			return features, fmt.Sprintf("stringdefault.StaticString(%q)", strconv.FormatBool(v)), "", nil
 		case string:
+			// A "" default is treated as no default: some services reject an explicit
+			// empty string (#3308, CloudFront RealtimeLogConfigArn).
+			if v == "" {
+				return features, "", "", nil
+			}
 			features.FrameworkDefaultsPackages = append(features.FrameworkDefaultsPackages, "stringdefault")
 			return features, fmt.Sprintf("stringdefault.StaticString(%q)", v), "", nil
 		default:
