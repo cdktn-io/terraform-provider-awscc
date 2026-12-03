@@ -1540,13 +1540,8 @@ resource_schema "aws_cloudfront_continuous_deployment_policy" {
 }
 
 resource_schema "aws_cloudfront_distribution" {
-  cloudformation_type_name = "AWS::CloudFront::Distribution"
-
-  # Suppression Reason: duplicate attribute name mapping for CloudFormation property Id
-  suppress_resource_generation             = true
-  suppress_singular_data_source_generation = true
-  suppression_reason_resource              = "manual: lift candidate; generates and compiles cleanly as of 2026-09-09 (bigdiffer -heal); suppression retained pending a batched lift"
-  suppression_reason_singular_data_source  = "manual: lift candidate; generates and compiles cleanly as of 2026-09-09 (bigdiffer -heal); suppression retained pending a batched lift"
+  cloudformation_type_name   = "AWS::CloudFront::Distribution"
+  path_aware_attribute_names = true
 }
 
 resource_schema "aws_cloudfront_distribution_tenant" {
@@ -1752,11 +1747,7 @@ resource_schema "aws_codebuild_fleet" {
 }
 
 resource_schema "aws_codebuild_project" {
-  cloudformation_type_name                 = "AWS::CodeBuild::Project"
-  suppress_resource_generation             = true
-  suppress_singular_data_source_generation = true
-  suppression_reason_resource              = "generation_failed: emitting schema code: Triggers/FilterGroups is of unsupported type: list of array of array"
-  suppression_reason_singular_data_source  = "generation_failed: emitting schema code: Triggers/FilterGroups is of unsupported type: list of array of array"
+  cloudformation_type_name = "AWS::CodeBuild::Project"
 }
 
 resource_schema "aws_codebuild_report_group" {
@@ -1871,16 +1862,8 @@ resource_schema "aws_cognito_terms" {
 }
 
 resource_schema "aws_cognito_user_pool" {
-  cloudformation_type_name = "AWS::Cognito::UserPool"
-
-  # Suppression Reason: SmsMessage overwrites SMSMessage for Terraform attribute sms_message.
-  # https://github.com/hashicorp/terraform-provider-awscc/issues/1520
-  suppress_resource_generation             = true
-  suppress_singular_data_source_generation = true
-  suppress_plural_data_source_generation   = true
-  suppression_reason_resource              = "generation_failed: emitting schema code: SmsMessage overwrites SMSMessage for Terraform attribute sms_message"
-  suppression_reason_singular_data_source  = "generation_failed: emitting schema code: SmsMessage overwrites SMSMessage for Terraform attribute sms_message"
-  suppression_reason_plural_data_source    = "manual: lift candidate; generates and compiles cleanly as of 2026-09-09 (bigdiffer -heal); suppression retained pending a batched lift"
+  cloudformation_type_name   = "AWS::Cognito::UserPool"
+  path_aware_attribute_names = true
 }
 
 resource_schema "aws_cognito_user_pool_client" {

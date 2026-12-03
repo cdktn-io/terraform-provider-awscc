@@ -1374,6 +1374,11 @@
         "identifier": ["Id"]
     },
     {
+        "resource": "awscc_cloudfront_distribution",
+        "generateListResource": true,
+        "identifier": ["Id"]
+    },
+    {
         "resource": "awscc_cloudfront_distribution_tenant",
         "generateListResource": true,
         "identifier": ["Id"]
@@ -1586,6 +1591,11 @@
         "identifier": ["Arn"]
     },
     {
+        "resource": "awscc_codebuild_project",
+        "generateListResource": true,
+        "identifier": ["Name"]
+    },
+    {
         "resource": "awscc_codebuild_report_group",
         "generateListResource": true,
         "identifier": ["Arn"]
@@ -1697,6 +1707,11 @@
     {
         "resource": "awscc_cognito_terms",
         "identifier": ["UserPoolId","TermsId"]
+    },
+    {
+        "resource": "awscc_cognito_user_pool",
+        "generateListResource": true,
+        "identifier": ["UserPoolId"]
     },
     {
         "resource": "awscc_cognito_user_pool_client",
