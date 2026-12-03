@@ -33,7 +33,7 @@ Terraform 1.0.7 and later:
 terraform {
   required_providers {
     awscc = {
-      source  = "hashicorp/awscc"
+      source  = "cdktn-io/awscc"
       version = "~> 1.0"
     }
   }
@@ -239,7 +239,7 @@ For example, the following `terraform` block can be used to append additional Us
 terraform {
   required_providers {
     awscc = {
-      source  = "hashicorp/awscc"
+      source  = "cdktn-io/awscc"
       version = "~> 1.0"
     }
   }

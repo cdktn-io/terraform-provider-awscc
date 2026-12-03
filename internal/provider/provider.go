@@ -515,7 +515,7 @@ func newProviderData(ctx context.Context, c *configModel) (*providerData, diag.D
 
 	awsbaseConfig := awsbase.Config{
 		AccessKey:              c.AccessKey.ValueString(),
-		CallerDocumentationURL: "https://registry.terraform.io/providers/hashicorp/awscc",
+		CallerDocumentationURL: "https://registry.terraform.io/providers/cdktn-io/awscc",
 		CallerName:             "Terraform AWS Cloud Control Provider",
 		HTTPProxy:              flex.StringFromFramework(ctx, c.HTTPProxy),
 		HTTPProxyMode:          awsbase.HTTPProxyModeLegacy,
@@ -531,7 +531,7 @@ func newProviderData(ctx context.Context, c *configModel) (*providerData, diag.D
 			PartnerName: "HashiCorp",
 			Products: []awsbase.UserAgentProduct{
 				{Name: "Terraform", Version: c.terraformVersion, Comment: "+https://www.terraform.io"},
-				{Name: "terraform-provider-awscc", Version: Version, Comment: "+https://registry.terraform.io/providers/hashicorp/awscc"},
+				{Name: "terraform-provider-awscc", Version: Version, Comment: "+https://registry.terraform.io/providers/cdktn-io/awscc"},
 			},
 		},
 	}
