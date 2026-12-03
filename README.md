@@ -1,6 +1,10 @@
 <!-- Copyright IBM Corp. 2021, 2026 -->
 <!-- SPDX-License-Identifier: MPL-2.0 -->
 
+> [!NOTE]
+> This is the **cdktn-io distribution** of the upstream HashiCorp provider, published as `cdktn-io/awscc`:
+> upstream releases plus a few carried patches. See [CDKTN.md](CDKTN.md). The rest of this README is upstream's.
+
 <a href="https://terraform.io">
     <img src=".github/terraform_logo.svg" alt="Terraform logo" title="Terraform" align="right" height="50" />
 </a>
