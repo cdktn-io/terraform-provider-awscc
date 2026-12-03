@@ -3372,6 +3372,10 @@
         "identifier": ["IdentityProviderConfigName","ClusterName","Type"]
     },
     {
+        "resource": "awscc_eks_nodegroup",
+        "identifier": ["Id"]
+    },
+    {
         "resource": "awscc_eks_pod_identity_association",
         "identifier": ["AssociationArn"]
     },

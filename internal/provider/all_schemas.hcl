@@ -3627,15 +3627,10 @@ resource_schema "aws_eks_identity_provider_config" {
 }
 
 resource_schema "aws_eks_nodegroup" {
-  cloudformation_type_name = "AWS::EKS::Nodegroup"
-
-  # Suppression Reason: duplicate attribute name mapping for CloudFormation property Id
-  suppress_resource_generation             = true
-  suppress_singular_data_source_generation = true
+  cloudformation_type_name                 = "AWS::EKS::Nodegroup"
+  path_aware_attribute_names               = true
   suppress_plural_data_source_generation   = true
   suppression_reason_plural_data_source    = "structural: no list handler with zero required arguments"
-  suppression_reason_resource              = "manual: lift candidate; generates and compiles cleanly as of 2026-09-09 (bigdiffer -heal); suppression retained pending a batched lift"
-  suppression_reason_singular_data_source  = "manual: lift candidate; generates and compiles cleanly as of 2026-09-09 (bigdiffer -heal); suppression retained pending a batched lift"
 }
 
 resource_schema "aws_eks_pod_identity_association" {
