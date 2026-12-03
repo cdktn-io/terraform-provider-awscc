@@ -1,0 +1,70 @@
+# Release config for the cdktn-io distribution (registry address cdktn-io/awscc),
+# modelled on cdktn-io/terraform-provider-cfncompat. See CDKTN.md.
+version: 2
+project_name: terraform-provider-awscc
+builds:
+- env:
+    # Static binaries: CI/CD systems such as HCP Terraform cannot add C libraries.
+    - CGO_ENABLED=0
+  mod_timestamp: '{{ .CommitTimestamp }}'
+  flags:
+    - -trimpath
+    - -buildvcs=false
+  ldflags:
+    # Same variable upstream's build sets; it feeds the provider version and User-Agent.
+    - '-s -w -X github.com/hashicorp/terraform-provider-awscc/internal/provider.Version={{.Version}}'
+  # Same platform set as upstream's hashicorp/awscc releases.
+  goos:
+    - darwin
+    - freebsd
+    - linux
+    - openbsd
+    - windows
+  goarch:
+    - '386'
+    - amd64
+    - arm
+    - arm64
+  ignore:
+    - goos: darwin
+      goarch: '386'
+    - goos: darwin
+      goarch: arm
+    - goos: freebsd
+      goarch: arm64
+    - goos: openbsd
+      goarch: arm64
+    - goos: windows
+      goarch: arm
+    - goos: windows
+      goarch: arm64
+  binary: '{{ .ProjectName }}_v{{ .Version }}'
+archives:
+- formats:
+  - zip
+  name_template: '{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}'
+  files:
+    - LICENSE
+checksum:
+  extra_files:
+    - glob: 'terraform-registry-manifest.json'
+      name_template: '{{ .ProjectName }}_{{ .Version }}_manifest.json'
+  name_template: '{{ .ProjectName }}_{{ .Version }}_SHA256SUMS'
+  algorithm: sha256
+signs:
+  - artifacts: checksum
+    args:
+      # Non-interactive signing in CI.
+      - "--batch"
+      - "--local-user"
+      - "{{ .Env.GPG_FINGERPRINT }}"
+      - "--output"
+      - "${signature}"
+      - "--detach-sign"
+      - "${artifact}"
+release:
+  extra_files:
+    - glob: 'terraform-registry-manifest.json'
+      name_template: '{{ .ProjectName }}_{{ .Version }}_manifest.json'
+changelog:
+  disable: true
