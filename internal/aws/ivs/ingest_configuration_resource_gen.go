@@ -156,7 +156,6 @@ func ingestConfigurationResource(ctx context.Context) (resource.Resource, error)
 			Description: "Stage ARN. A value other than an empty string indicates that stage is linked to IngestConfiguration. Default: \"\" (recording is disabled).",
 			Optional:    true,
 			Computed:    true,
-			Default:     stringdefault.StaticString(""),
 			Validators: []validator.String{ /*START VALIDATORS*/
 				stringvalidator.UTF8LengthBetween(0, 128),
 				stringvalidator.RegexMatches(regexp.MustCompile("^arn:aws:ivs:[a-z0-9-]+:[0-9]+:stage/[a-zA-Z0-9-]+$"), ""),
