@@ -1,55 +1,14 @@
-# Copyright IBM Corp. 2021, 2026
-# "SPDX-License-Identifier: MPL-2.0"
-
-# See GitHub's docs for more information on this file:
-# https://docs.github.com/en/free-pro-team@latest/github/administering-a-repository/configuration-options-for-dependency-updates
+# Only our own workflows' actions. Go modules follow upstream releases (see
+# CDKTN.md), so gomod updates are deliberately not configured here.
 version: 2
 updates:
-  # Maintain dependencies for GitHub Actions
   - package-ecosystem: "github-actions"
     directory: "/"
-    schedule:
-      # Check for updates to GitHub Actions every weekday
-      interval: "daily"
-
-  # Maintain dependencies for Go modules
-  - package-ecosystem: "gomod"
-    directory: "/"
     groups:
-      aws-sdk-go:
+      github-actions:
         patterns:
-          - "github.com/aws/aws-sdk-go"
-          - "github.com/aws/aws-sdk-go-v2"
-          - "github.com/aws/aws-sdk-go-v2/*"
-          - "github.com/aws/smithy-go"
-      aws-sdk-go-base:
-        patterns:
-          - "github.com/hashicorp/aws-sdk-go-base/v2"
-          - "github.com/hashicorp/aws-sdk-go-base/v2/*"
-      terraform-devex:
-        patterns:
-          - "github.com/hashicorp/terraform-plugin-*"
-    ignore:
-      # terraform-plugin-go should only be updated via terraform-plugin-framework
-      - dependency-name: "github.com/hashicorp/terraform-plugin-go"
-      # terraform-plugin-log should only be updated via terraform-plugin-framework
-      - dependency-name: "github.com/hashicorp/terraform-plugin-log"
-      # go-hclog should only be updated via terraform-plugin-log
-      - dependency-name: "github.com/hashicorp/go-hclog"
-      # grpc should only be updated via terraform-plugin-go/terraform-plugin-framework
-      - dependency-name: "google.golang.org/grpc"
-      # protobuf should only be updated via terraform-plugin-go/terraform-plugin-framework
-      - dependency-name: "google.golang.org/protobuf"
+          - "*"
     schedule:
-      # Check for updates to Go modules every weekday
-      interval: "daily"
-    open-pull-requests-limit: 30
-
-  - package-ecosystem: "gomod"
-    directory: "/tools"
-    ignore:
-      - dependency-name: "golang.org/x/tools"
-      - dependency-name: "google.golang.org/grpc"
-      - dependency-name: "google.golang.org/protobuf"
-    schedule:
-      interval: "daily"
+      interval: "weekly"
+    cooldown:
+      default-days: 7

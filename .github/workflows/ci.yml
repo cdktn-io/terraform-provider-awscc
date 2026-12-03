@@ -1,0 +1,64 @@
+# CI for the cdktn-io distribution of terraform-provider-awscc (see CDKTN.md).
+#
+# Sized for standard GitHub-hosted runners: the shared/generator packages are
+# vetted and unit-tested on their own, and the full provider (~300 generated
+# service packages) is compiled once for linux/amd64. Acceptance tests are not
+# run: they need AWS credentials and create real resources.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - cdktn/main
+  workflow_dispatch:
+
+permissions:
+  contents: read # checkout only
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit:
+    name: Vet and unit tests (shared and generator packages)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: List packages outside the generated provider tree
+        run: |
+          go list ./... | grep -v -e '/internal/aws/' -e '/internal/provider$' \
+            -e '^github.com/hashicorp/terraform-provider-awscc$' > "$RUNNER_TEMP/pkgs.txt"
+          wc -l < "$RUNNER_TEMP/pkgs.txt"
+      - name: go vet
+        run: xargs go vet < "$RUNNER_TEMP/pkgs.txt"
+      - name: go test
+        run: xargs go test -short -timeout 20m < "$RUNNER_TEMP/pkgs.txt"
+      - name: all_schemas.hcl lint (offline)
+        run: go run ./internal/tools/bigdiffer -lint
+
+  build:
+    name: Build provider and test internal/provider
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: Build provider binary
+        run: go build -trimpath -o "$RUNNER_TEMP/terraform-provider-awscc" .
+      - name: Unit tests for internal/provider and main
+        run: go test -short -timeout 20m . ./internal/provider
