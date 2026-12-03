@@ -44,7 +44,7 @@ terraform {
       version = ">= 4.9.0"
     }
     awscc = {
-      source  = "hashicorp/awscc"
+      source  = "cdktn-io/awscc"
       version = ">= 0.25.0"
     }
   }
