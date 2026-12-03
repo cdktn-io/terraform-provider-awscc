@@ -123,7 +123,6 @@ func queueResource(ctx context.Context) (resource.Resource, error) {
 		"description": schema.StringAttribute{ /*START ATTRIBUTE*/
 			Optional: true,
 			Computed: true,
-			Default:  stringdefault.StaticString(""),
 			Validators: []validator.String{ /*START VALIDATORS*/
 				stringvalidator.UTF8LengthBetween(0, 100),
 			}, /*END VALIDATORS*/
