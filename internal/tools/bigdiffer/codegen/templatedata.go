@@ -27,10 +27,11 @@ const (
 // GenerateTemplateData builds the TemplateData for a resource or singular data
 // source from its CloudFormation schema file. pathAwareNames enables path-keyed
 // attribute name resolution (path_aware_attribute_names in all_schemas.hcl; see
-// Emitter.PathAwareNames). jsonStringProperties is json_string_properties (see
-// Emitter.JSONStringProperties).
-func GenerateTemplateData(ui cli.Ui, cfTypeSchemaFile, resType, tfResourceType, packageName, servicesPath string, pathAwareNames bool, jsonStringProperties []string) (*TemplateData, error) {
-	resource, err := NewResource(tfResourceType, cfTypeSchemaFile)
+// Emitter.PathAwareNames). recursiveAsJSON renders recursive definitions as JSON
+// strings (recursive_definitions_as_json in all_schemas.hcl; see NewResource).
+// jsonStringProperties is json_string_properties (see Emitter.JSONStringProperties).
+func GenerateTemplateData(ui cli.Ui, cfTypeSchemaFile, resType, tfResourceType, packageName, servicesPath string, pathAwareNames, recursiveAsJSON bool, jsonStringProperties []string) (*TemplateData, error) {
+	resource, err := NewResource(tfResourceType, cfTypeSchemaFile, recursiveAsJSON)
 
 	if err != nil {
 		return nil, fmt.Errorf("reading CloudFormation resource schema for %s: %w", tfResourceType, err)
@@ -280,10 +281,23 @@ func schemaIsDeRecursed(cfTypeSchemaFile string) (bool, error) {
 // anything relying on it, and a hazard under concurrent generation. Sanitized
 // CloudFormation schemas are self-contained (internal "#/…" refs only), so the
 // in-memory document is equivalent — proven by full-corpus parity.
-func NewResource(resourceType, cfTypeSchemaFile string) (*Resource, error) {
+//
+// recursiveAsJSON (recursive_definitions_as_json in all_schemas.hcl) replaces
+// every reference to a recursive definition with a schemaless object before the
+// document is parsed, so the emitter renders it as a JSON string attribute.
+// Without it Expand turns a recursive definition into a cyclic Property graph
+// (a resolved "$ref" shares the definition's Properties map) that the emitter
+// descends until the Go stack overflows. The schema file itself is not changed.
+func NewResource(resourceType, cfTypeSchemaFile string, recursiveAsJSON bool) (*Resource, error) {
 	schemaBytes, err := os.ReadFile(cfTypeSchemaFile)
 	if err != nil {
 		return nil, fmt.Errorf("reading CloudFormation Resource Type Schema file: %w", err)
+	}
+
+	if recursiveAsJSON {
+		if schemaBytes, _, err = recursiveDefinitionsAsJSON(schemaBytes); err != nil {
+			return nil, err
+		}
 	}
 
 	resourceSchema, err := cfschema.NewResourceJsonSchemaDocument(string(schemaBytes))

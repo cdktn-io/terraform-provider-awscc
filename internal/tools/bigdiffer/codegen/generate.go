@@ -56,9 +56,11 @@ func GenerateImportExamples(examples []ImportExample) ([]byte, error) {
 // servicesPath supplies the global/identity flags (§ services.hcl).
 // pathAwareNames enables path-keyed attribute name resolution
 // (path_aware_attribute_names in all_schemas.hcl; see Emitter.PathAwareNames);
+// recursiveAsJSON renders recursive definitions as JSON strings
+// (recursive_definitions_as_json in all_schemas.hcl; see NewResource);
 // jsonStringProperties is json_string_properties (Emitter.JSONStringProperties).
-func GenerateResource(ui cli.Ui, schemaFile, tfType, packageName, servicesPath string, listResource, pathAwareNames bool, jsonStringProperties []string) (code, test []byte, err error) {
-	td, err := GenerateTemplateData(ui, schemaFile, ResourceType, tfType, packageName, servicesPath, pathAwareNames, jsonStringProperties)
+func GenerateResource(ui cli.Ui, schemaFile, tfType, packageName, servicesPath string, listResource, pathAwareNames, recursiveAsJSON bool, jsonStringProperties []string) (code, test []byte, err error) {
+	td, err := GenerateTemplateData(ui, schemaFile, ResourceType, tfType, packageName, servicesPath, pathAwareNames, recursiveAsJSON, jsonStringProperties)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -102,8 +104,10 @@ func renderGo(name, body string, data any) ([]byte, error) {
 // services.hcl only for resources) but kept for signature symmetry. pathAwareNames
 // enables path-keyed attribute name resolution (path_aware_attribute_names in
 // all_schemas.hcl; see Emitter.PathAwareNames).
-func GenerateSingularDataSource(ui cli.Ui, schemaFile, tfType, packageName, servicesPath string, pathAwareNames bool, jsonStringProperties []string) (code, test []byte, err error) {
-	td, err := GenerateTemplateData(ui, schemaFile, DataSourceType, tfType, packageName, servicesPath, pathAwareNames, jsonStringProperties)
+// recursiveAsJSON renders recursive definitions as JSON strings
+// (recursive_definitions_as_json in all_schemas.hcl; see NewResource).
+func GenerateSingularDataSource(ui cli.Ui, schemaFile, tfType, packageName, servicesPath string, pathAwareNames, recursiveAsJSON bool, jsonStringProperties []string) (code, test []byte, err error) {
+	td, err := GenerateTemplateData(ui, schemaFile, DataSourceType, tfType, packageName, servicesPath, pathAwareNames, recursiveAsJSON, jsonStringProperties)
 	if err != nil {
 		return nil, nil, err
 	}

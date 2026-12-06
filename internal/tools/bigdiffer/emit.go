@@ -130,7 +130,7 @@ func buildImportExamples(cfg config, rows []resourceRow) ([]codegen.ImportExampl
 			continue // resource generation suppressed; no import example
 		}
 
-		td, err := codegen.GenerateTemplateData(ui, p.schemaFile, codegen.ResourceType, res.tfType, res.packageName, cfg.servicesPath, p.pathAwareNames, p.jsonStrings)
+		td, err := codegen.GenerateTemplateData(ui, p.schemaFile, codegen.ResourceType, res.tfType, res.packageName, cfg.servicesPath, p.pathAwareNames, p.recursiveAsJSON, p.jsonStrings)
 		if err != nil {
 			return nil, fmt.Errorf("template data %s: %w", p.cfType, err)
 		}

@@ -353,6 +353,9 @@ func generateCandidateArtifactsWithBinary(bin string, cfg config, row resourceRo
 	if len(row.JSONStringProperties) > 0 {
 		args = append(args, "-probe-json-string-properties", strings.Join(row.JSONStringProperties, ","))
 	}
+	if row.RecursiveDefinitionsAsJSON {
+		args = append(args, "-probe-recursive-definitions-as-json")
+	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), healProbeTimeout)
 	defer cancel()
@@ -488,6 +491,11 @@ func runIsolatedProbe(bin string, cfg config, row resourceRow, kind artifactKind
 			args = append(args, "-probe-json-string-properties", strings.Join(row.JSONStringProperties, ","))
 		}
 	}
+	// Unlike the flags above this one does not change which artifacts the plan
+	// holds, only how the schema is read, so a read-only re-probe needs it too.
+	if row.RecursiveDefinitionsAsJSON {
+		args = append(args, "-probe-recursive-definitions-as-json")
+	}
 
 	var codePath, testPath string
 	if wantBytes {
@@ -592,7 +600,7 @@ const exitCodeBuildGateFailed = 3
 // Reports success/failure via exit code — never printed as a bigdiffer
 // report, since this process only exists to be probed by its parent.
 //
-// suppressResource/suppressSingular/suppressPlural/pathAwareNames mirror the
+// suppressResource/suppressSingular/suppressPlural/pathAwareNames/recursiveAsJSON mirror the
 // same-named resourceRow fields so the child's generationPlan matches the
 // parent's plan exactly (file names, ListResource or not). outCodePath/
 // outTestPath, when non-empty, write the generated code/test bytes on
@@ -605,7 +613,7 @@ const exitCodeBuildGateFailed = 3
 // JSON probeCandidateManifest written to outManifestPath. This lets
 // generateCandidateArtifacts isolate a whole candidate (2-3 artifacts) in
 // one subprocess instead of one per artifact.
-func runRecheckProbeArtifact(tfType, cfnType, kindFlag, schemaPath, prefix, cacheDir, servicesPath, repoRoot, outputRoot string, suppressResource, suppressSingular, suppressPlural, pathAwareNames bool, jsonStrings, outCodePath, outTestPath, outManifestPath string) error {
+func runRecheckProbeArtifact(tfType, cfnType, kindFlag, schemaPath, prefix, cacheDir, servicesPath, repoRoot, outputRoot string, suppressResource, suppressSingular, suppressPlural, pathAwareNames, recursiveAsJSON bool, jsonStrings, outCodePath, outTestPath, outManifestPath string) error {
 	row := resourceRow{
 		ResourceTypeName:                     tfType,
 		CloudFormationTypeName:               cfnType,
@@ -614,6 +622,7 @@ func runRecheckProbeArtifact(tfType, cfnType, kindFlag, schemaPath, prefix, cach
 		SuppressSingularDataSourceGeneration: suppressSingular,
 		SuppressPluralDataSourceGeneration:   suppressPlural,
 		PathAwareAttributeNames:              pathAwareNames,
+		RecursiveDefinitionsAsJSON:           recursiveAsJSON,
 	}
 	if jsonStrings != "" {
 		row.JSONStringProperties = strings.Split(jsonStrings, ",")

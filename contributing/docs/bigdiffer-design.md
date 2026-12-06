@@ -708,6 +708,21 @@ engine.
   (issue #3019) with no runtime change — the translation-layer half of that fix
   (`internal/generic/translate.go`/`resource.go`/`data_source.go`) is
   provider-runtime code bigdiffer does not own or copy.
+- **`recursive_definitions_as_json`** (an overlay row flag, threaded through
+  `plan.recursiveAsJSON` to `codegen.NewResource`) generates a type whose
+  CloudFormation schema has recursive definitions (issues #95, #2817), which
+  otherwise overflow the Go stack in `Emitter.emitAttribute`. Terraform schemas
+  are finite trees, so the flag rewrites the schema in memory before it is
+  parsed: every property that refers to a recursive definition (directly, or as
+  an array or key-value map of one) becomes a schemaless object, which the
+  emitter already renders as a `jsontypes.Normalized` string and the runtime
+  translator already converts both ways. The whole recursive subtree is one
+  JSON attribute with CloudFormation property names as keys (its description
+  says so), so nothing is lost at any depth. Opt-in per type because the alternative, a typed schema
+  unrolled to a fixed depth (a de-recursed schema file, `x-derecursed`), suits
+  some types better and switching later changes the attribute's type. The
+  cached schema file is untouched and stays unfrozen. Not ported to the legacy
+  generator, whose row structs only accept the attribute.
 
 ## Deferred and future work
 

@@ -33,12 +33,13 @@ type genArtifact struct {
 
 // plan is the fully-derived generation recipe for one resource_schema row.
 type plan struct {
-	cfType         string   // e.g. "AWS::Logs::LogGroup"
-	tfType         string   // e.g. "awscc_logs_log_group"
-	schemaFile     string   // cache path to the CloudFormation schema JSON
-	pathAwareNames bool     // row.PathAwareAttributeNames; see codegen.Emitter.PathAwareNames
-	jsonStrings    []string // row.JSONStringProperties; see codegen.Emitter.JSONStringProperties
-	artifacts      []genArtifact
+	cfType          string   // e.g. "AWS::Logs::LogGroup"
+	tfType          string   // e.g. "awscc_logs_log_group"
+	schemaFile      string   // cache path to the CloudFormation schema JSON
+	pathAwareNames  bool     // row.PathAwareAttributeNames; see codegen.Emitter.PathAwareNames
+	recursiveAsJSON bool     // row.RecursiveDefinitionsAsJSON; see codegen.NewResource
+	jsonStrings     []string // row.JSONStringProperties; see codegen.Emitter.JSONStringProperties
+	artifacts       []genArtifact
 }
 
 // generationPlan derives, purely from an overlay row (no AWS, no I/O), the set
@@ -63,7 +64,7 @@ func generationPlan(row resourceRow, prefix, cacheDir string) (plan, error) {
 	}
 
 	pathSuffix := org + "/" + svc
-	p := plan{cfType: row.CloudFormationTypeName, tfType: tfType, schemaFile: schemaFile, pathAwareNames: row.PathAwareAttributeNames, jsonStrings: row.JSONStringProperties}
+	p := plan{cfType: row.CloudFormationTypeName, tfType: tfType, schemaFile: schemaFile, pathAwareNames: row.PathAwareAttributeNames, recursiveAsJSON: row.RecursiveDefinitionsAsJSON, jsonStrings: row.JSONStringProperties}
 
 	if !row.SuppressResourceGeneration {
 		p.artifacts = append(p.artifacts, genArtifact{

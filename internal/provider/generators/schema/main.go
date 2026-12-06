@@ -54,6 +54,7 @@ type ResourceSchema struct {
 	CloudFormationSchemaPath             string `hcl:"cloudformation_schema_path,optional"`
 	CloudFormationTypeName               string `hcl:"cloudformation_type_name"`
 	PathAwareAttributeNames              bool   `hcl:"path_aware_attribute_names,optional"`
+	RecursiveDefinitionsAsJSON           bool   `hcl:"recursive_definitions_as_json,optional"` // bigdiffer only; see internal/tools/bigdiffer/codegen.NewResource
 	ResourceTypeName                     string `hcl:"resource_type_name,label"`
 	SuppressionReason                    string `hcl:"suppression_reason,optional"`
 	SuppressPluralDataSourceGeneration   bool   `hcl:"suppress_plural_data_source_generation,optional"`
