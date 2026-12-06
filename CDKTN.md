@@ -21,6 +21,7 @@ upstream bump is a rebase.
 | Lift suppression: EKS Nodegroup | `all_schemas.hcl` edit + generated output |
 
 Distribution-only commits (never upstreamed): CI/release automation, registry address, this file.
+Upstream's internal automation (`.release/`, `.teamcity/`, `META.d/`, its workflows) is deleted here.
 
 Generated files (`internal/aws/**/*_gen.go`, `docs/`, `examples/**/import-by-*`,
 `internal/provider/import_examples_gen.json`) are never hand-edited: the sources of truth are the
@@ -30,6 +31,8 @@ generator and `internal/provider/all_schemas.hcl`; regenerate with bigdiffer (of
 
 - `main.go` serves `registry.terraform.io/cdktn-io/awscc`; the User-Agent and caller docs URL in
   `internal/provider/provider.go` point at the same address.
+- The User-Agent's APN partner name is `cdktn-io`, not `HashiCorp`, so AWS does not attribute
+  traffic from these builds to HashiCorp.
 - `templates/index.md.tmpl` and the AWS/AWSCC guide show `source = "cdktn-io/awscc"`; other
   templates still link to upstream docs pages on purpose (same content, smaller diff).
 - The Go module path stays `github.com/hashicorp/terraform-provider-awscc`. It is invisible to
@@ -37,17 +40,14 @@ generator and `internal/provider/all_schemas.hcl`; regenerate with bigdiffer (of
   ~9,900 files and would conflict on every upstream rebase.
 - Binary/archive names are `terraform-provider-awscc_*`, as the registries require.
 
-## Version scheme (owner decision pending)
+## Version scheme
 
-Tags must be plain semver for `~>` constraints to select them (`-cdktn.1` prereleases are skipped;
-`+meta` build metadata is not accepted for registry tags). Options considered:
-
-1. **Same `MAJOR.MINOR` as the upstream base, our own patch counter** (`v1.111.0`, re-release
-   `v1.111.1`). Recommended: users and support can map a version to its upstream base at a glance,
-   `~> 1.111` works, and upstream ships weekly minors and almost never patches. Cost: a
-   `cdktn-io/awscc 1.111.1` may differ from a later `hashicorp/awscc 1.111.1`.
-2. Patch offset (`v1.111.100`, `.101`, ...): no numeric overlap with upstream ever; uglier.
-3. Own major (`v2.x`): fully decoupled, loses the upstream mapping and claims a breaking change.
+Tags are plain semver, because `~>` constraints skip prereleases (`-cdktn.1`) and the registries
+reject `+meta` build metadata. A release keeps the `MAJOR.MINOR` of its upstream base and uses our
+own patch counter: the first release on upstream `v1.111.0` is `v1.111.0`, a re-release on the same
+base is `v1.111.1`. A version therefore maps to its upstream base at a glance and `~> 1.111` works.
+Upstream ships weekly minors and almost never patches, but a `cdktn-io/awscc 1.111.1` is not the
+same code as a `hashicorp/awscc 1.111.1`, should one appear.
 
 ## Upstream bump (example: v1.111.0 to v1.112.0)
 
@@ -58,7 +58,7 @@ gh pr view 3309 -R hashicorp/terraform-provider-awscc --json state  # merged: re
 git switch -c bump/v1.112.0 cdktn/main
 git rebase --onto v1.112.0 v1.111.0
 # Conflicts, per stopped commit:
-#  - workflows upstream changed but we deleted:  git status --short | awk '/^DU/{print $2}' | xargs git rm
+#  - files upstream changed but we deleted (workflows, .release/, .teamcity/, META.d/):  git status --short | awk '/^DU/{print $2}' | xargs git rm
 #  - generated files (*_gen.go, docs/, import_examples_gen.json): take either side, regenerate below
 #  - all_schemas.hcl / generator code: resolve by hand (these are the real patches)
 git rebase --continue
