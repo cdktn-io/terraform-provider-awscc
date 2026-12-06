@@ -52,11 +52,15 @@ same code as a `hashicorp/awscc 1.111.1`, should one appear.
 ## Upstream bump (example: v1.111.0 to v1.112.0)
 
 ```sh
-git remote add upstream https://github.com/hashicorp/terraform-provider-awscc.git  # once
-git fetch upstream --tags
+# Once. Our release tags reuse upstream's names (v1.111.0 is ours), so upstream's tags are
+# fetched into refs/upstream-tags/ and never into refs/tags/.
+git remote add upstream https://github.com/hashicorp/terraform-provider-awscc.git
+git config remote.upstream.tagOpt --no-tags
+git config --add remote.upstream.fetch '+refs/tags/*:refs/upstream-tags/*'
+git fetch upstream
 gh pr view 3309 -R hashicorp/terraform-provider-awscc --json state  # merged: rebase drops it
 git switch -c bump/v1.112.0 cdktn/main
-git rebase --onto v1.112.0 v1.111.0
+git rebase --onto upstream-tags/v1.112.0 upstream-tags/v1.111.0
 # Conflicts, per stopped commit:
 #  - files upstream changed but we deleted (workflows, .release/, .teamcity/, META.d/):  git status --short | awk '/^DU/{print $2}' | xargs git rm
 #  - generated files (*_gen.go, docs/, import_examples_gen.json): take either side, regenerate below
@@ -66,7 +70,7 @@ git rebase --continue
 make bigdiffer-reconcile          # offline; needs terraform + tfplugindocs on PATH (make tools)
 git status --short
 git commit -a --fixup=<sha-of-matching-regenerate-or-lift-commit>
-GIT_SEQUENCE_EDITOR=: git rebase -i --autosquash v1.112.0
+GIT_SEQUENCE_EDITOR=: git rebase -i --autosquash upstream-tags/v1.112.0
 make bigdiffer-check && make bigdiffer-lint
 go build -o /dev/null . && go test -short ./internal/generic/... ./internal/tools/... ./internal/provider/...
 ```
