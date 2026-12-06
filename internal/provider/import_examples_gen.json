@@ -5159,6 +5159,11 @@
         "identifier": ["FilterName","LogGroupName"]
     },
     {
+        "resource": "awscc_logs_transformer",
+        "generateListResource": true,
+        "identifier": ["LogGroupIdentifier"]
+    },
+    {
         "resource": "awscc_lookoutequipment_inference_scheduler",
         "generateListResource": true,
         "identifier": ["InferenceSchedulerName"]
