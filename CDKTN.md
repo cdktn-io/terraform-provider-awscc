@@ -19,6 +19,14 @@ upstream bump is a rebase.
 | Lift suppressions: CloudFront Distribution, Cognito UserPool, CodeBuild Project | `all_schemas.hcl` edits + generated output; relies on `path_aware_attribute_names` (upstream [#3284](https://github.com/hashicorp/terraform-provider-awscc/pull/3284), merged) |
 | Carry upstream PR #3309: path-aware translator for unknowns and List | [#3309](https://github.com/hashicorp/terraform-provider-awscc/pull/3309) open (head `bc4b7b2a`, identical to our copy); fixes issue [#3307](https://github.com/hashicorp/terraform-provider-awscc/issues/3307) |
 | Lift suppression: EKS Nodegroup | `all_schemas.hcl` edit + generated output |
+| Lift suppression: SES ReceiptRule | `all_schemas.hcl` edit + generated output; `path_aware_attribute_names` for the IamRoleArn/IAMRoleARN collision, issue [#3280](https://github.com/hashicorp/terraform-provider-awscc/issues/3280) |
+| generator: resolve definition aliases before expanding the schema | issue [#1515](https://github.com/hashicorp/terraform-provider-awscc/issues/1515) (Logs Transformer part): no upstream PR yet; root cause is one-hop `$ref` resolution in `aws-cloudformation-resource-schema-sdk-go` `Expand` |
+| Lift suppression: Logs Transformer | `all_schemas.hcl` edit + generated output of the commit above |
+| generic: leave JSON document attributes out of read-back reordering | issue [#509](https://github.com/hashicorp/terraform-provider-awscc/issues/509) (array reordering inside Normalized documents, a side effect of the [#3058](https://github.com/hashicorp/terraform-provider-awscc/issues/3058) fix): no upstream PR yet |
+| generator: json_string_properties emits named string properties as normalized JSON | issues [#402](https://github.com/hashicorp/terraform-provider-awscc/issues/402), [#398](https://github.com/hashicorp/terraform-provider-awscc/issues/398), [#509](https://github.com/hashicorp/terraform-provider-awscc/issues/509), [#1893](https://github.com/hashicorp/terraform-provider-awscc/issues/1893): no upstream PR yet; adds the `json_string_properties` row attribute |
+| Emit IAM policy documents as normalized JSON | `all_schemas.hcl` edit + generated output of the commit above (IAM Role, Group, User, ManagedPolicy) |
+| generic: do not report list elements with unknown values as duplicates | no upstream issue or PR yet; root cause is `listvalidator.UniqueValues` in terraform-plugin-framework-validators v0.19.0 (unfixed on its main), no issue there yet either |
+| generic: remove undeclared read-only properties from Auto Scaling group updates | issue [#3440](https://github.com/hashicorp/terraform-provider-awscc/issues/3440) open; no upstream PR yet; the defect is AWS's handler, drop the table entry once fixed |
 
 Distribution-only commits (never upstreamed): CI/release automation, registry address, this file.
 Upstream's internal automation (`.release/`, `.teamcity/`, `META.d/`, its workflows) is deleted here.
