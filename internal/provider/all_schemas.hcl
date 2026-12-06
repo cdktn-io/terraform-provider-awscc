@@ -1134,14 +1134,11 @@ resource_schema "aws_bedrockagentcore_gateway_rule" {
 resource_schema "aws_bedrockagentcore_gateway_target" {
   cloudformation_type_name = "AWS::BedrockAgentCore::GatewayTarget"
 
-  # Stack overflow
+  # SchemaDefinition is recursive (Items, Properties): tool input and output schemas are JSON strings.
   # Ref: https://github.com/hashicorp/terraform-provider-awscc/issues/2817
-  suppress_resource_generation             = true
-  suppress_singular_data_source_generation = true
-  suppress_plural_data_source_generation   = true
-  suppression_reason_plural_data_source    = "structural: no list handler with zero required arguments"
-  suppression_reason_resource              = "generation_failed: runtime: goroutine stack exceeds 1000000000-byte limit"
-  suppression_reason_singular_data_source  = "generation_failed: runtime: goroutine stack exceeds 1000000000-byte limit"
+  recursive_definitions_as_json          = true
+  suppress_plural_data_source_generation = true
+  suppression_reason_plural_data_source  = "structural: no list handler with zero required arguments"
 }
 
 resource_schema "aws_bedrockagentcore_harness" {

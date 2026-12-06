@@ -1001,6 +1001,10 @@
         "identifier": ["GatewayIdentifier","RuleId"]
     },
     {
+        "resource": "awscc_bedrockagentcore_gateway_target",
+        "identifier": ["GatewayIdentifier","TargetId"]
+    },
+    {
         "resource": "awscc_bedrockagentcore_harness",
         "generateListResource": true,
         "identifier": ["Arn"]

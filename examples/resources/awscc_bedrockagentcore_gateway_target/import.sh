@@ -1,0 +1,1 @@
+$ terraform import awscc_bedrockagentcore_gateway_target.example "gateway_identifier|target_id"
