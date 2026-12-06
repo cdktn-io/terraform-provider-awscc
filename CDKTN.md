@@ -21,6 +21,7 @@ upstream bump is a rebase.
 | Lift suppression: EKS Nodegroup | `all_schemas.hcl` edit + generated output |
 
 Distribution-only commits (never upstreamed): CI/release automation, registry address, this file.
+Upstream's internal automation (`.release/`, `.teamcity/`, `META.d/`, its workflows) is deleted here.
 
 Generated files (`internal/aws/**/*_gen.go`, `docs/`, `examples/**/import-by-*`,
 `internal/provider/import_examples_gen.json`) are never hand-edited: the sources of truth are the
@@ -57,7 +58,7 @@ gh pr view 3309 -R hashicorp/terraform-provider-awscc --json state  # merged: re
 git switch -c bump/v1.112.0 cdktn/main
 git rebase --onto v1.112.0 v1.111.0
 # Conflicts, per stopped commit:
-#  - workflows upstream changed but we deleted:  git status --short | awk '/^DU/{print $2}' | xargs git rm
+#  - files upstream changed but we deleted (workflows, .release/, .teamcity/, META.d/):  git status --short | awk '/^DU/{print $2}' | xargs git rm
 #  - generated files (*_gen.go, docs/, import_examples_gen.json): take either side, regenerate below
 #  - all_schemas.hcl / generator code: resolve by hand (these are the real patches)
 git rebase --continue
