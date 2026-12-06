@@ -528,7 +528,7 @@ func newProviderData(ctx context.Context, c *configModel) (*providerData, diag.D
 		SecretKey:              c.SecretKey.ValueString(),
 		Token:                  c.Token.ValueString(),
 		APNInfo: &awsbase.APNInfo{
-			PartnerName: "HashiCorp",
+			PartnerName: "cdktn-io",
 			Products: []awsbase.UserAgentProduct{
 				{Name: "Terraform", Version: c.terraformVersion, Comment: "+https://www.terraform.io"},
 				{Name: "terraform-provider-awscc", Version: Version, Comment: "+https://registry.terraform.io/providers/cdktn-io/awscc"},
