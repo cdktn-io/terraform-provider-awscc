@@ -4414,6 +4414,7 @@ resource_schema "aws_healthlake_fhir_datastore" {
 
 resource_schema "aws_iam_group" {
   cloudformation_type_name = "AWS::IAM::Group"
+  json_string_properties   = ["Policies/PolicyDocument"]
 }
 
 resource_schema "aws_iam_group_policy" {
@@ -4428,6 +4429,7 @@ resource_schema "aws_iam_instance_profile" {
 
 resource_schema "aws_iam_managed_policy" {
   cloudformation_type_name = "AWS::IAM::ManagedPolicy"
+  json_string_properties   = ["PolicyDocument"]
 }
 
 resource_schema "aws_iam_oidc_provider" {
@@ -4436,6 +4438,7 @@ resource_schema "aws_iam_oidc_provider" {
 
 resource_schema "aws_iam_role" {
   cloudformation_type_name = "AWS::IAM::Role"
+  json_string_properties   = ["AssumeRolePolicyDocument", "Policies/PolicyDocument"]
 }
 
 resource_schema "aws_iam_role_policy" {
@@ -4460,6 +4463,7 @@ resource_schema "aws_iam_service_linked_role" {
 
 resource_schema "aws_iam_user" {
   cloudformation_type_name = "AWS::IAM::User"
+  json_string_properties   = ["Policies/PolicyDocument"]
 }
 
 resource_schema "aws_iam_user_policy" {
