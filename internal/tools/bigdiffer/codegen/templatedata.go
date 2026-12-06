@@ -27,8 +27,9 @@ const (
 // GenerateTemplateData builds the TemplateData for a resource or singular data
 // source from its CloudFormation schema file. pathAwareNames enables path-keyed
 // attribute name resolution (path_aware_attribute_names in all_schemas.hcl; see
-// Emitter.PathAwareNames).
-func GenerateTemplateData(ui cli.Ui, cfTypeSchemaFile, resType, tfResourceType, packageName, servicesPath string, pathAwareNames bool) (*TemplateData, error) {
+// Emitter.PathAwareNames). jsonStringProperties is json_string_properties (see
+// Emitter.JSONStringProperties).
+func GenerateTemplateData(ui cli.Ui, cfTypeSchemaFile, resType, tfResourceType, packageName, servicesPath string, pathAwareNames bool, jsonStringProperties []string) (*TemplateData, error) {
 	resource, err := NewResource(tfResourceType, cfTypeSchemaFile)
 
 	if err != nil {
@@ -53,12 +54,13 @@ func GenerateTemplateData(ui cli.Ui, cfTypeSchemaFile, resType, tfResourceType, 
 		return nil, err
 	}
 	codeEmitter := Emitter{
-		CfResource:     resource.CfResource,
-		IsDataSource:   resType == DataSourceType,
-		PathAwareNames: pathAwareNames,
-		Ui:             ui,
-		Writer:         &sb,
-		Deduplicate:    deduplicate,
+		CfResource:           resource.CfResource,
+		IsDataSource:         resType == DataSourceType,
+		PathAwareNames:       pathAwareNames,
+		JSONStringProperties: jsonStringProperties,
+		Ui:                   ui,
+		Writer:               &sb,
+		Deduplicate:          deduplicate,
 	}
 
 	// Generate code for the CloudFormation root properties schema.

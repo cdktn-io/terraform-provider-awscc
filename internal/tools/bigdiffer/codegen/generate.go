@@ -55,9 +55,10 @@ func GenerateImportExamples(examples []ImportExample) ([]byte, error) {
 // the primary-identifier names, honor the list-resource flag, render, and format.
 // servicesPath supplies the global/identity flags (§ services.hcl).
 // pathAwareNames enables path-keyed attribute name resolution
-// (path_aware_attribute_names in all_schemas.hcl; see Emitter.PathAwareNames).
-func GenerateResource(ui cli.Ui, schemaFile, tfType, packageName, servicesPath string, listResource, pathAwareNames bool) (code, test []byte, err error) {
-	td, err := GenerateTemplateData(ui, schemaFile, ResourceType, tfType, packageName, servicesPath, pathAwareNames)
+// (path_aware_attribute_names in all_schemas.hcl; see Emitter.PathAwareNames);
+// jsonStringProperties is json_string_properties (Emitter.JSONStringProperties).
+func GenerateResource(ui cli.Ui, schemaFile, tfType, packageName, servicesPath string, listResource, pathAwareNames bool, jsonStringProperties []string) (code, test []byte, err error) {
+	td, err := GenerateTemplateData(ui, schemaFile, ResourceType, tfType, packageName, servicesPath, pathAwareNames, jsonStringProperties)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -101,8 +102,8 @@ func renderGo(name, body string, data any) ([]byte, error) {
 // services.hcl only for resources) but kept for signature symmetry. pathAwareNames
 // enables path-keyed attribute name resolution (path_aware_attribute_names in
 // all_schemas.hcl; see Emitter.PathAwareNames).
-func GenerateSingularDataSource(ui cli.Ui, schemaFile, tfType, packageName, servicesPath string, pathAwareNames bool) (code, test []byte, err error) {
-	td, err := GenerateTemplateData(ui, schemaFile, DataSourceType, tfType, packageName, servicesPath, pathAwareNames)
+func GenerateSingularDataSource(ui cli.Ui, schemaFile, tfType, packageName, servicesPath string, pathAwareNames bool, jsonStringProperties []string) (code, test []byte, err error) {
+	td, err := GenerateTemplateData(ui, schemaFile, DataSourceType, tfType, packageName, servicesPath, pathAwareNames, jsonStringProperties)
 	if err != nil {
 		return nil, nil, err
 	}

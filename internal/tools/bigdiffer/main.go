@@ -147,6 +147,7 @@ func main() {
 		probeSuppressSing    = flag.Bool("probe-suppress-singular", false, "internal")
 		probeSuppressPlural  = flag.Bool("probe-suppress-plural", false, "internal")
 		probePathAwareNames  = flag.Bool("probe-path-aware-names", false, "internal")
+		probeJSONStrings     = flag.String("probe-json-string-properties", "", "internal: comma-separated")
 		probeOutCode         = flag.String("probe-out-code", "", "internal")
 		probeOutTest         = flag.String("probe-out-test", "", "internal")
 		probeOutManifest     = flag.String("probe-out-manifest", "", "internal: generate every artifact the row's plan calls for (ignoring -probe-kind) and write a JSON manifest instead of single code/test files")
@@ -154,7 +155,7 @@ func main() {
 	flag.Parse()
 
 	if *recheckProbeArtifact {
-		err := runRecheckProbeArtifact(*probeTFType, *probeCFNType, *probeKind, *probeSchema, *probePrefix, *probeCacheDir, *probeServicesPath, *probeRepoRoot, *probeOutputRoot, *probeSuppressRes, *probeSuppressSing, *probeSuppressPlural, *probePathAwareNames, *probeOutCode, *probeOutTest, *probeOutManifest)
+		err := runRecheckProbeArtifact(*probeTFType, *probeCFNType, *probeKind, *probeSchema, *probePrefix, *probeCacheDir, *probeServicesPath, *probeRepoRoot, *probeOutputRoot, *probeSuppressRes, *probeSuppressSing, *probeSuppressPlural, *probePathAwareNames, *probeJSONStrings, *probeOutCode, *probeOutTest, *probeOutManifest)
 		if err != nil {
 			fmt.Fprintln(os.Stderr, err)
 			var gateFailure *buildGateFailure

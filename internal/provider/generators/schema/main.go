@@ -70,6 +70,10 @@ type ResourceSchema struct {
 	SuppressionReasonResource           string `hcl:"suppression_reason_resource,optional"`
 	SuppressionReasonSingularDataSource string `hcl:"suppression_reason_singular_data_source,optional"`
 	SuppressionReasonPluralDataSource   string `hcl:"suppression_reason_plural_data_source,optional"`
+
+	// CloudFormation paths of JSON-document string properties; see
+	// codegen.Emitter.JSONStringProperties.
+	JSONStringProperties []string `hcl:"json_string_properties,optional"`
 }
 
 var (
@@ -293,6 +297,7 @@ func (d *Downloader) Schemas() ([]*ResourceData, *DataSources, error) {
 				GeneratedCodePackageName:     svc,
 				GeneratedCodePathSuffix:      fmt.Sprintf("%s/%s", org, svc),
 				PathAwareAttributeNames:      schema.PathAwareAttributeNames,
+				JSONStringProperties:         strings.Join(schema.JSONStringProperties, ","),
 				TerraformResourceType:        tfResourceTypeName,
 			})
 		}
@@ -324,6 +329,7 @@ func (d *Downloader) Schemas() ([]*ResourceData, *DataSources, error) {
 			GeneratedCodePackageName:     svc,                            // e.g. "logs"
 			GeneratedCodePathSuffix:      fmt.Sprintf("%s/%s", org, svc), // e.g. "aws/logs"
 			PathAwareAttributeNames:      schema.PathAwareAttributeNames,
+			JSONStringProperties:         strings.Join(schema.JSONStringProperties, ","),
 			TerraformResourceType:        tfResourceTypeName,
 		}
 
@@ -445,6 +451,7 @@ type ResourceData struct {
 	GeneratedCodePathSuffix      string
 	GenerateListResource         bool
 	PathAwareAttributeNames      bool
+	JSONStringProperties         string // comma-separated
 	TerraformResourceType        string
 }
 
@@ -456,6 +463,7 @@ type DataSourceData struct {
 	GeneratedCodePackageName     string
 	GeneratedCodePathSuffix      string
 	PathAwareAttributeNames      bool
+	JSONStringProperties         string // comma-separated
 	TerraformResourceType        string
 }
 
@@ -576,7 +584,7 @@ func (g *Generator) GenerateResourceImportExamples(packageName, filename string,
 	}
 
 	for _, v := range resources {
-		tmplData, err := shared.GenerateTemplateData(g.UI(), v.CloudFormationTypeSchemaFile, shared.ResourceType, v.TerraformResourceType, v.GeneratedCodePackageName, v.PathAwareAttributeNames)
+		tmplData, err := shared.GenerateTemplateData(g.UI(), v.CloudFormationTypeSchemaFile, shared.ResourceType, v.TerraformResourceType, v.GeneratedCodePackageName, v.PathAwareAttributeNames, splitJSONStrings(v.JSONStringProperties))
 		if err != nil {
 			return fmt.Errorf("%s: %w", v.CloudFormationTypeSchemaFile, err)
 		}
@@ -631,4 +639,11 @@ type TemplateData struct {
 type ImportTemplateData struct {
 	PackageName string
 	Resources   []*ResourceImportData
+}
+
+func splitJSONStrings(s string) []string {
+	if s == "" {
+		return nil
+	}
+	return strings.Split(s, ",")
 }

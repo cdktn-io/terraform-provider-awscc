@@ -350,6 +350,9 @@ func generateCandidateArtifactsWithBinary(bin string, cfg config, row resourceRo
 	if row.PathAwareAttributeNames {
 		args = append(args, "-probe-path-aware-names")
 	}
+	if len(row.JSONStringProperties) > 0 {
+		args = append(args, "-probe-json-string-properties", strings.Join(row.JSONStringProperties, ","))
+	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), healProbeTimeout)
 	defer cancel()
@@ -481,6 +484,9 @@ func runIsolatedProbe(bin string, cfg config, row resourceRow, kind artifactKind
 		if row.PathAwareAttributeNames {
 			args = append(args, "-probe-path-aware-names")
 		}
+		if len(row.JSONStringProperties) > 0 {
+			args = append(args, "-probe-json-string-properties", strings.Join(row.JSONStringProperties, ","))
+		}
 	}
 
 	var codePath, testPath string
@@ -599,7 +605,7 @@ const exitCodeBuildGateFailed = 3
 // JSON probeCandidateManifest written to outManifestPath. This lets
 // generateCandidateArtifacts isolate a whole candidate (2-3 artifacts) in
 // one subprocess instead of one per artifact.
-func runRecheckProbeArtifact(tfType, cfnType, kindFlag, schemaPath, prefix, cacheDir, servicesPath, repoRoot, outputRoot string, suppressResource, suppressSingular, suppressPlural, pathAwareNames bool, outCodePath, outTestPath, outManifestPath string) error {
+func runRecheckProbeArtifact(tfType, cfnType, kindFlag, schemaPath, prefix, cacheDir, servicesPath, repoRoot, outputRoot string, suppressResource, suppressSingular, suppressPlural, pathAwareNames bool, jsonStrings, outCodePath, outTestPath, outManifestPath string) error {
 	row := resourceRow{
 		ResourceTypeName:                     tfType,
 		CloudFormationTypeName:               cfnType,
@@ -608,6 +614,9 @@ func runRecheckProbeArtifact(tfType, cfnType, kindFlag, schemaPath, prefix, cach
 		SuppressSingularDataSourceGeneration: suppressSingular,
 		SuppressPluralDataSourceGeneration:   suppressPlural,
 		PathAwareAttributeNames:              pathAwareNames,
+	}
+	if jsonStrings != "" {
+		row.JSONStringProperties = strings.Split(jsonStrings, ",")
 	}
 	cfg := config{prefix: prefix, cacheDir: cacheDir, servicesPath: servicesPath, repoRoot: repoRoot, outputRoot: outputRoot}
 

@@ -16,6 +16,7 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"strings"
 
 	"github.com/hashicorp/terraform-provider-awscc/internal/identity"
 	"github.com/hashicorp/terraform-provider-awscc/internal/naming"
@@ -28,6 +29,7 @@ var (
 	listResource     = flag.Bool("listresource", false, "generate a ListResource in addition to a Resource")
 	packageName      = flag.String("package", "", "override package name for generated code")
 	pathAwareNames   = flag.Bool("path-aware-names", false, "use path-aware attribute name map for collision resolution")
+	jsonStrings      = flag.String("json-string-properties", "", "comma-separated CloudFormation paths of JSON-document string properties")
 	tfResourceType   = flag.String("resource", "", "Terraform resource type; required")
 )
 
@@ -82,7 +84,7 @@ func NewGenerator() *Generator {
 func (g *Generator) Generate(packageName, schemaFilename, acctestsFilename string, generateListResource bool) error {
 	g.Infof("generating Terraform resource code for %[1]q from %[2]q into %[3]q and %[4]q", g.tfResourceType, g.cfTypeSchemaFile, schemaFilename, acctestsFilename)
 
-	templateData, err := shared.GenerateTemplateData(g.UI(), g.cfTypeSchemaFile, shared.ResourceType, g.tfResourceType, packageName, *pathAwareNames)
+	templateData, err := shared.GenerateTemplateData(g.UI(), g.cfTypeSchemaFile, shared.ResourceType, g.tfResourceType, packageName, *pathAwareNames, splitJSONStrings(*jsonStrings))
 
 	if err != nil {
 		return err
@@ -138,3 +140,10 @@ var resourceSchemaTemplateBody string
 //
 //go:embed tests.tmpl
 var acceptanceTestsTemplateBody string
+
+func splitJSONStrings(s string) []string {
+	if s == "" {
+		return nil
+	}
+	return strings.Split(s, ",")
+}
