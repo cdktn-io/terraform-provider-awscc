@@ -5397,15 +5397,6 @@ resource_schema "aws_logs_subscription_filter" {
 
 resource_schema "aws_logs_transformer" {
   cloudformation_type_name = "AWS::Logs::Transformer"
-
-  # Suppression Reason: TransformerConfig/Csv/Columns is of unsupported type: list of ""
-  # https://github.com/hashicorp/terraform-provider-awscc/issues/1515
-  suppress_resource_generation             = true
-  suppress_singular_data_source_generation = true
-  suppress_plural_data_source_generation   = true
-  suppression_reason_plural_data_source    = "manual: lift candidate; generates and compiles cleanly as of 2026-09-09 (bigdiffer -heal); suppression retained pending a batched lift"
-  suppression_reason_resource              = "manual: lift candidate; generates and compiles cleanly as of 2026-09-09 (bigdiffer -heal); suppression retained pending a batched lift"
-  suppression_reason_singular_data_source  = "manual: lift candidate; generates and compiles cleanly as of 2026-09-09 (bigdiffer -heal); suppression retained pending a batched lift"
 }
 
 resource_schema "aws_lookoutequipment_inference_scheduler" {

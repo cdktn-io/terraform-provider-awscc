@@ -1,0 +1,1 @@
+$ terraform import awscc_logs_transformer.example "log_group_identifier"
