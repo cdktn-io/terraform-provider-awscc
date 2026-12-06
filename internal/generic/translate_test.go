@@ -116,6 +116,20 @@ func TestTranslateToCloudControl(t *testing.T) {
 	}
 }
 
+// The Read path extracts prior state with keepJSONStrings so a Normalized JSON
+// document stays a string, which reorderKeyValueSlicesToMatchPrior treats as opaque.
+func TestTranslateToCloudControlKeepJSONStrings(t *testing.T) {
+	plan := makeMapsTestPlan()
+	translator := toCloudControl{tfToCfNameMap: mapsTfToCfNameMap, keepJSONStrings: true}
+	got, err := translator.AsRaw(context.TODO(), plan.Schema, plan.Raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if diff := cmp.Diff(got["JsonString"], `{"Key1":42}`); diff != "" {
+		t.Errorf("unexpected diff (+wanted, -got): %s", diff)
+	}
+}
+
 func TestTranslateToTerraform(t *testing.T) {
 	testCases := []struct {
 		TestName      string
@@ -884,6 +898,34 @@ func TestReorderKeyValueSlicesToMatchPrior(t *testing.T) {
 						},
 					},
 				},
+			},
+		},
+		{
+			// #509 case 1: a policy document's Action list must keep Cloud
+			// Control's order (and duplicates) instead of being sorted.
+			name: "leaves JSON document attributes alone",
+			current: map[string]any{
+				"PolicyDocument": map[string]any{
+					"Statement": []any{
+						map[string]any{"Action": []any{"sqs:SendMessage", "sqs:GetQueueUrl", "sqs:GetQueueUrl"}},
+					},
+				},
+				"JsonArray": []any{"b", "a"},
+				"SubnetIds": []any{"subnet-02", "subnet-01"},
+			},
+			prior: map[string]any{
+				"PolicyDocument": `{"Statement":[{"Action":["sqs:SendMessage","sqs:GetQueueUrl","sqs:GetQueueUrl"]}]}`,
+				"JsonArray":      `["b","a"]`,
+				"SubnetIds":      []any{"subnet-01", "subnet-02"},
+			},
+			expected: map[string]any{
+				"PolicyDocument": map[string]any{
+					"Statement": []any{
+						map[string]any{"Action": []any{"sqs:SendMessage", "sqs:GetQueueUrl", "sqs:GetQueueUrl"}},
+					},
+				},
+				"JsonArray": []any{"b", "a"},
+				"SubnetIds": []any{"subnet-01", "subnet-02"},
 			},
 		},
 		{
