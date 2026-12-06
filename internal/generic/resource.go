@@ -414,6 +414,8 @@ func NewResource(_ context.Context, optFns ...ResourceOptionsFunc) (resource.Res
 		return nil, fmt.Errorf("no Terraform type name specified")
 	}
 
+	useUniqueValuesForUnknowns(v.tfSchema.Attributes)
+
 	return v, nil
 }
 
