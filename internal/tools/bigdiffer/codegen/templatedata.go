@@ -296,6 +296,10 @@ func NewResource(resourceType, cfTypeSchemaFile string) (*Resource, error) {
 		return nil, fmt.Errorf("parsing CloudFormation Resource Type Schema: %w", err)
 	}
 
+	if err := ResolveDefinitionAliases(resource); err != nil {
+		return nil, fmt.Errorf("resolving definition aliases: %w", err)
+	}
+
 	if err := resource.Expand(); err != nil {
 		return nil, fmt.Errorf("expanding JSON Pointer references: %w", err)
 	}
