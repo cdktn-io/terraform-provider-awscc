@@ -27,9 +27,9 @@ type genResult struct {
 func generateArtifact(ui cli.Ui, cfg config, p plan, a genArtifact) (code, test []byte, err error) {
 	switch a.kind {
 	case artifactResource:
-		return codegen.GenerateResource(ui, p.schemaFile, a.tfType, a.packageName, cfg.servicesPath, a.listResource, p.pathAwareNames)
+		return codegen.GenerateResource(ui, p.schemaFile, a.tfType, a.packageName, cfg.servicesPath, a.listResource, p.pathAwareNames, p.jsonStrings)
 	case artifactSingularDataSource:
-		return codegen.GenerateSingularDataSource(ui, p.schemaFile, a.tfType, a.packageName, cfg.servicesPath, p.pathAwareNames)
+		return codegen.GenerateSingularDataSource(ui, p.schemaFile, a.tfType, a.packageName, cfg.servicesPath, p.pathAwareNames, p.jsonStrings)
 	case artifactPluralDataSource:
 		return codegen.GeneratePluralDataSource(p.cfType, a.tfType, a.packageName)
 	}

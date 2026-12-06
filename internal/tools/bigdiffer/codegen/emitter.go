@@ -84,8 +84,16 @@ type Emitter struct {
 	// name at different nesting levels, e.g. AWS::SageMaker::Cluster's
 	// FsxLustreConfig/FSxLustreConfig).
 	PathAwareNames bool
-	Ui             cli.Ui
-	Writer         io.Writer
+	// JSONStringProperties lists the CloudFormation property paths (e.g.
+	// "Policies/PolicyDocument") of string properties that carry a JSON
+	// document. They are emitted with jsontypes.NormalizedType so whitespace
+	// and key order are not a diff (#402, #509). Opt-in per resource via
+	// json_string_properties in all_schemas.hcl; a path that is not a string
+	// property is an error.
+	JSONStringProperties []string
+	jsonStringSeen       map[string]bool
+	Ui                   cli.Ui
+	Writer               io.Writer
 	// Deduplicate enables the shared-attribute-helper emission introduced in
 	// #3270. It is only needed for depth-limited (de-recursed) schemas whose
 	// inline form would exceed the Go compiler's per-function limits. When
@@ -174,11 +182,21 @@ func (e Emitter) EmitRootPropertiesSchema(tfType string, attributeNameMap map[st
 		e.attributeFunctions = newAttributeFunctionRegistry(tfType, e.IsDataSource)
 	}
 
+	if len(e.JSONStringProperties) > 0 {
+		e.jsonStringSeen = make(map[string]bool)
+	}
+
 	cfResource := e.CfResource
 	features, err := e.emitSchema(tfType, attributeNameMap, parent{reqd: cfResource}, cfResource.Properties)
 
 	if err != nil {
 		return features, "", err
+	}
+
+	for _, path := range e.JSONStringProperties {
+		if !e.jsonStringSeen[path] {
+			return features, "", fmt.Errorf("json_string_properties: %s is not a string property", path)
+		}
 	}
 
 	for name := range cfResource.Properties {
@@ -304,7 +322,11 @@ func (e Emitter) emitAttribute(tfType string, attributeNameMap map[string]string
 	case cfschema.PropertyTypeString:
 		e.printf("schema.StringAttribute{/*START ATTRIBUTE*/\n")
 
-		if f, c, err := stringCustomType(path, property); err != nil {
+		if pathKey := strings.Join(path, "/"); slices.Contains(e.JSONStringProperties, pathKey) {
+			e.jsonStringSeen[pathKey] = true
+			features.UsesFrameworkJSONTypes = true
+			e.printf("CustomType:jsontypes.NormalizedType{},\n")
+		} else if f, c, err := stringCustomType(path, property); err != nil {
 			return features, err
 		} else if c != "" {
 			features = features.LogicalOr(f)

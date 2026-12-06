@@ -353,7 +353,7 @@ func TestRunHealProbeArtifactPassesCompileGateForARealType(t *testing.T) {
 
 	err := runRecheckProbeArtifact(lg.ResourceTypeName, lg.CloudFormationTypeName, string(artifactResource),
 		schemaPath, cfg.prefix, cfg.cacheDir, cfg.servicesPath, cfg.repoRoot, cfg.outputRoot,
-		false, false, false, false, "", "", "")
+		false, false, false, false, "", "", "", "")
 	if err != nil {
 		t.Fatalf("a real, already-working type should pass generation and the compile gate, got: %v", err)
 	}
@@ -406,7 +406,7 @@ func TestRunHealProbeArtifactCatchesACompileGateFailure(t *testing.T) {
 
 	err := runRecheckProbeArtifact(row.ResourceTypeName, row.CloudFormationTypeName, string(artifactResource),
 		schemaPath, cfg.prefix, cfg.cacheDir, cfg.servicesPath, cfg.repoRoot, cfg.outputRoot,
-		false, false, false, false, "", "", "")
+		false, false, false, false, "", "", "", "")
 	if err == nil {
 		t.Fatal("expected the compile gate to reject the package due to its broken sibling file")
 	}

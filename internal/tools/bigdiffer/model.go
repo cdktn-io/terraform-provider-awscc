@@ -33,6 +33,10 @@ type resourceRow struct {
 	FrozenSince                          string `hcl:"frozen_since,optional"`
 	FrozenReason                         string `hcl:"frozen_reason,optional"`
 	NonProvisionable                     bool   `hcl:"non_provisionable,optional"`
+
+	// CloudFormation paths of JSON-document string properties; see
+	// codegen.Emitter.JSONStringProperties.
+	JSONStringProperties []string `hcl:"json_string_properties,optional"`
 }
 
 // allSchemasFile mirrors the whole of all_schemas.hcl for a structural decode.

@@ -10,7 +10,7 @@
 // and contributing/docs/removing-the-legacy-generation-process.md.
 
 {{- range .Resources }}
-//go:generate go run generators/resource/main.go -resource {{ .TerraformResourceType }} {{- if .GenerateListResource }} -listresource {{- end }} {{- if .PathAwareAttributeNames }} -path-aware-names {{- end }} -cfschema {{ .CloudFormationTypeSchemaFile }} -package {{ .GeneratedCodePackageName }} -- {{ $.GeneratedCodeRootDirectoryName }}/{{ .GeneratedCodePathSuffix }}/{{ .GeneratedCodeFileName }}.go {{ $.GeneratedCodeRootDirectoryName }}/{{ .GeneratedCodePathSuffix }}/{{ .GeneratedAccTestsFileName }}.go
+//go:generate go run generators/resource/main.go -resource {{ .TerraformResourceType }} {{- if .GenerateListResource }} -listresource {{- end }} {{- if .PathAwareAttributeNames }} -path-aware-names {{- end }} {{- if .JSONStringProperties }} -json-string-properties {{ .JSONStringProperties }} {{- end }} -cfschema {{ .CloudFormationTypeSchemaFile }} -package {{ .GeneratedCodePackageName }} -- {{ $.GeneratedCodeRootDirectoryName }}/{{ .GeneratedCodePathSuffix }}/{{ .GeneratedCodeFileName }}.go {{ $.GeneratedCodeRootDirectoryName }}/{{ .GeneratedCodePathSuffix }}/{{ .GeneratedAccTestsFileName }}.go
 {{- end }}
 
 package {{ .PackageName }}
