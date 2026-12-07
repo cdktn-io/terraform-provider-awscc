@@ -66,7 +66,13 @@ func recursiveDefinitionsAsJSON(schema []byte) ([]byte, []string, error) {
 		return schema, nil, nil
 	}
 
-	cutRecursive(doc, recursive)
+	// The shapes are derived from an unmodified copy: cutRecursive rewrites the
+	// definitions in place as it goes.
+	var pristine any
+	if err := json.Unmarshal(schema, &pristine); err != nil {
+		return nil, nil, fmt.Errorf("parsing CloudFormation resource schema: %w", err)
+	}
+	cutRecursive(doc, recursive, pristine)
 
 	var buf bytes.Buffer
 	enc := json.NewEncoder(&buf)
@@ -89,11 +95,14 @@ func recursiveDefinitionsAsJSON(schema []byte) ([]byte, []string, error) {
 // a reference to a recursive definition, or an array, key-value map or
 // allOf/anyOf/oneOf wrapper of one, with a schemaless object. It returns the
 // name of that recursive definition, or "" if the given schema was not replaced.
-func cutRecursive(schema any, recursive map[string]bool) string {
+// A replaced schema whose JSON has members that may be left out (see
+// jsonShapeOf) carries its shape in "$comment", for the emitter.
+func cutRecursive(schema any, recursive map[string]bool, pristine any) string {
 	object, ok := schema.(map[string]any)
 	if !ok {
 		return ""
 	}
+	original := cloneJSON(object) // Members are rewritten below before this one is.
 
 	var definition string
 	if ref, _ := object["$ref"].(string); recursive[ref] {
@@ -122,7 +131,7 @@ func cutRecursive(schema any, recursive map[string]bool) string {
 			members = child
 		}
 		for _, member := range members {
-			memberDefinition := cutRecursive(member, recursive)
+			memberDefinition := cutRecursive(member, recursive, pristine)
 			// A property or definition that was replaced stays where it is; any
 			// other member that was replaced takes this schema with it.
 			if definition == "" && keyword != "properties" && keyword != "definitions" {
@@ -142,7 +151,202 @@ func cutRecursive(schema any, recursive map[string]bool) string {
 	clear(object)
 	object["type"] = "object"
 	object["description"] = description
+	if shape := jsonShapeOf(pristine, original); shape != "" {
+		object["$comment"] = jsonShapeCommentPrefix + shape
+	}
 	return definition
+}
+
+// jsonShapeCommentPrefix starts the "$comment" that hands a JSON shape from the
+// schema rewrite to the emitter, which renders the attribute as a
+// generic.ShapedJSONType with that shape.
+const jsonShapeCommentPrefix = "awscc:json-shape "
+
+// jsonShape mirrors generic.JSONShape: the members of the JSON document that
+// may be left out because leaving them out equals an empty array or map.
+type jsonShape struct {
+	Root  jsonShapeMember                       `json:"root"`
+	Nodes map[string]map[string]jsonShapeMember `json:"nodes"`
+}
+
+type jsonShapeMember struct {
+	Empty string `json:"empty,omitempty"`
+	Node  string `json:"node,omitempty"`
+}
+
+// jsonShapeOf derives, from the CloudFormation schema of a property rendered as
+// JSON, which object members a user may leave out because leaving them out
+// means the same as writing them empty: every member that an object schema
+// declares as an array ("[]") or as a key-value map (patternProperties, "{}"),
+// at any depth reachable through members, array items and map values. Members
+// of any other type (strings, single objects, references to one object) have
+// no empty form and are always compared as written. It returns the shape as
+// JSON text, or "" if no such member exists.
+func jsonShapeOf(doc any, schema map[string]any) string {
+	b := jsonShapeBuilder{doc: doc, nodes: make(map[string]map[string]jsonShapeMember)}
+	root := b.member(schema, "")
+
+	// Keep only nodes from which a member that may be left out can be reached.
+	useful := make(map[string]bool)
+	for changed := true; changed; {
+		changed = false
+		for name, members := range b.nodes {
+			if useful[name] {
+				continue
+			}
+			for _, m := range members {
+				if m.Empty != "" || useful[m.Node] {
+					useful[name], changed = true, true
+					break
+				}
+			}
+		}
+	}
+	prune := func(m jsonShapeMember) jsonShapeMember {
+		if !useful[m.Node] {
+			m.Node = ""
+		}
+		return m
+	}
+	shape := jsonShape{Root: prune(root), Nodes: make(map[string]map[string]jsonShapeMember)}
+	if shape.Root.Node == "" {
+		return ""
+	}
+	for name, members := range b.nodes {
+		if !useful[name] {
+			continue
+		}
+		kept := make(map[string]jsonShapeMember)
+		for member, m := range members {
+			if m = prune(m); m != (jsonShapeMember{}) {
+				kept[member] = m
+			}
+		}
+		shape.Nodes[name] = kept
+	}
+
+	text, err := json.Marshal(shape) // Map keys are sorted: deterministic.
+	if err != nil {
+		return ""
+	}
+	return string(text)
+}
+
+type jsonShapeBuilder struct {
+	doc   any
+	nodes map[string]map[string]jsonShapeMember
+}
+
+// resolve follows "$ref"s and returns the schema they lead to and the name of
+// the last definition on the way ("" if none).
+func (b jsonShapeBuilder) resolve(schema any) (map[string]any, string) {
+	var name string
+	for range 32 { // Bounded: a definition that is only an alias of itself.
+		object, ok := schema.(map[string]any)
+		if !ok {
+			return nil, name
+		}
+		ref, ok := object["$ref"].(string)
+		if !ok {
+			return object, name
+		}
+		if schema, ok = resolveLocalPointer(b.doc, ref); !ok {
+			return nil, name
+		}
+		name = ref[strings.LastIndex(ref, "/")+1:]
+	}
+	return nil, name
+}
+
+// member describes a value with the given schema; inline names the value's
+// position for an object schema that is not a definition.
+func (b jsonShapeBuilder) member(schema any, inline string) jsonShapeMember {
+	resolved, name := b.resolve(schema)
+	if resolved == nil {
+		return jsonShapeMember{}
+	}
+	if name == "" {
+		name = inline
+	}
+	_, hasProperties := resolved["properties"].(map[string]any)
+	patterns, hasPatterns := resolved["patternProperties"].(map[string]any)
+	switch {
+	case hasProperties:
+		return jsonShapeMember{Node: b.node(resolved, name)}
+	case resolved["type"] == "array" || resolved["items"] != nil:
+		return jsonShapeMember{Empty: "[]", Node: b.elementNode(resolved["items"], name+"[]")}
+	case hasPatterns && len(patterns) > 0:
+		// Values described by more than one pattern get no node unless all agree.
+		var node string
+		for i, pattern := range sortedKeys(patterns) {
+			n := b.elementNode(patterns[pattern], name+"{}")
+			if i > 0 && n != node {
+				node = ""
+				break
+			}
+			node = n
+		}
+		return jsonShapeMember{Empty: "{}", Node: node}
+	}
+	return jsonShapeMember{}
+}
+
+// elementNode returns the node of an array element or map value, if it is an
+// object schema with declared members.
+func (b jsonShapeBuilder) elementNode(schema any, inline string) string {
+	if m := b.member(schema, inline); m.Empty == "" {
+		return m.Node
+	}
+	return "" // An array or map of arrays or maps: no node form.
+}
+
+// node registers the object schema with declared members under name and
+// returns name.
+func (b jsonShapeBuilder) node(schema map[string]any, name string) string {
+	if _, ok := b.nodes[name]; ok {
+		return name // Already registered, or being registered (recursion).
+	}
+	members := make(map[string]jsonShapeMember)
+	b.nodes[name] = members
+	properties, _ := schema["properties"].(map[string]any)
+	for _, property := range sortedKeys(properties) {
+		if m := b.member(properties[property], name+"/"+property); m != (jsonShapeMember{}) {
+			members[property] = m
+		}
+	}
+	return name
+}
+
+func sortedKeys(m map[string]any) []string {
+	keys := make([]string, 0, len(m))
+	for k := range m {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	return keys
+}
+
+// cloneJSON returns a deep copy of a decoded JSON value.
+func cloneJSON[T any](v T) T {
+	return cloneJSONValue(v).(T)
+}
+
+func cloneJSONValue(v any) any {
+	switch v := v.(type) {
+	case map[string]any:
+		c := make(map[string]any, len(v))
+		for k, e := range v {
+			c[k] = cloneJSONValue(e)
+		}
+		return c
+	case []any:
+		c := make([]any, len(v))
+		for i, e := range v {
+			c[i] = cloneJSONValue(e)
+		}
+		return c
+	}
+	return v
 }
 
 // visitRefs calls fn for every JSON object under v that carries a string "$ref".

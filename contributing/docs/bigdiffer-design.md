@@ -723,6 +723,16 @@ engine.
   some types better and switching later changes the attribute's type. The
   cached schema file is untouched and stays unfrozen. Not ported to the legacy
   generator, whose row structs only accept the attribute.
+  Services may fill in empty members on read (GatewayTarget adds
+  `"Required": []` and `"Properties": {}` to every schema node), so the rewrite
+  also derives a JSON shape from the cut definition: every member an object
+  schema declares as an array or a `patternProperties` map, reachable through
+  members, items and map values, equals its empty value when left out. It
+  travels to the emitter in the cut object's `$comment`; the emitter then
+  renders `generic.ShapedJSONType{Shape: ...}` (semantic equality with those
+  defaults) plus `generic.UseStateForSemanticallyEqualJSON()` (no update after
+  import) instead of `jsontypes.NormalizedType`. A cut with no such member
+  stays Normalized.
 
 ## Deferred and future work
 

@@ -957,10 +957,16 @@ func (e Emitter) emitAttribute(tfType string, attributeNameMap map[string]string
 		//
 		if len(property.Properties) == 0 {
 			// Schemaless object => JSON string.
-			features.UsesFrameworkJSONTypes = true
-
 			e.printf("schema.StringAttribute{/*START ATTRIBUTE*/\n")
-			e.printf("CustomType:jsontypes.NormalizedType{},\n")
+			if comment := property.Comment; comment != nil && strings.HasPrefix(*comment, jsonShapeCommentPrefix) {
+				// A recursive definition rendered as JSON whose left-out array and
+				// map members equal empty ones (recursive_definitions_as_json).
+				e.printf("CustomType:generic.ShapedJSONType{Shape:%q},\n", strings.TrimPrefix(*comment, jsonShapeCommentPrefix))
+				planModifiers = append(planModifiers, "generic.UseStateForSemanticallyEqualJSON()")
+			} else {
+				features.UsesFrameworkJSONTypes = true
+				e.printf("CustomType:jsontypes.NormalizedType{},\n")
+			}
 
 			fwPlanModifierPackage = "stringplanmodifier"
 			fwPlanModifierType = "String"

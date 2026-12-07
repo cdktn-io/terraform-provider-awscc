@@ -79,11 +79,21 @@ func TestRecursiveDefinitionsAsJSON(t *testing.T) {
 	}
 	holder := doc.Definitions["Holder"].Properties
 	const note = "A JSON document: the CloudFormation definition Node is recursive and has no nested attribute form. Its keys are CloudFormation property names."
-	if want := map[string]any{"description": "The root node.\n\n" + note, "type": "object"}; !reflect.DeepEqual(holder["Root"], want) {
+	// Node's Children map may be left out (it equals {}); Leaf has nothing that may.
+	const nodes = `"nodes":{"Node":{"Children":{"empty":"{}","node":"Node"},"Items":{"node":"Node"}}}`
+	if want := map[string]any{"description": "The root node.\n\n" + note, "type": "object", "$comment": jsonShapeCommentPrefix + `{"root":{"node":"Node"},` + nodes + `}`}; !reflect.DeepEqual(holder["Root"], want) {
 		t.Errorf("Holder/Root = %v, want %v (reference cut, description kept)", holder["Root"], want)
 	}
-	for _, name := range []string{"Nodes", "NodesByName", "Wrapped"} {
-		if want := map[string]any{"description": note, "type": "object"}; !reflect.DeepEqual(holder[name], want) {
+	for name, shape := range map[string]string{
+		"Nodes":       `{"root":{"empty":"[]","node":"Node"},` + nodes + `}`,
+		"NodesByName": `{"root":{"empty":"{}","node":"Node"},` + nodes + `}`,
+		"Wrapped":     "", // allOf: no shape, compared as written.
+	} {
+		want := map[string]any{"description": note, "type": "object"}
+		if shape != "" {
+			want["$comment"] = jsonShapeCommentPrefix + shape
+		}
+		if !reflect.DeepEqual(holder[name], want) {
 			t.Errorf("Holder/%s = %v, want %v (array, map or allOf of a recursive definition cut as a whole)", name, holder[name], want)
 		}
 	}
@@ -163,10 +173,12 @@ func TestGenerateResourceRecursiveDefinitionsAsJSON(t *testing.T) {
 		compact := strings.Join(strings.Fields(string(code)), "")
 		for _, want := range []string{
 			// Holder/Root: a JSON string that keeps the reference's description.
-			`"root":schema.StringAttribute{/*STARTATTRIBUTE*/CustomType:jsontypes.NormalizedType{},Description:"Therootnode.\n\nAJSONdocument:theCloudFormationdefinitionNodeisrecursive`,
+			`"root":schema.StringAttribute{/*STARTATTRIBUTE*/CustomType:generic.ShapedJSONType{Shape:"{\"root\":{\"node\":\"Node\"},\"nodes\":{\"Node\":{\"Children\":{\"empty\":\"{}\",\"node\":\"Node\"},\"Items\":{\"node\":\"Node\"}}}}"},Description:"Therootnode.\n\nAJSONdocument:theCloudFormationdefinitionNodeisrecursive`,
 			// Holder/Nodes: one JSON string holding the array.
-			`"nodes":schema.StringAttribute{/*STARTATTRIBUTE*/CustomType:jsontypes.NormalizedType{},`,
-			`"nodes_by_name":schema.StringAttribute{/*STARTATTRIBUTE*/CustomType:jsontypes.NormalizedType{},`,
+			`"nodes":schema.StringAttribute{/*STARTATTRIBUTE*/CustomType:generic.ShapedJSONType{Shape:"{\"root\":{\"empty\":\"[]\",\"node\":\"Node\"},`,
+			`"nodes_by_name":schema.StringAttribute{/*STARTATTRIBUTE*/CustomType:generic.ShapedJSONType{Shape:"{\"root\":{\"empty\":\"{}\",\"node\":\"Node\"},`,
+			// Holder/Wrapped (allOf) has no shape and stays Normalized.
+			`"wrapped":schema.StringAttribute{/*STARTATTRIBUTE*/CustomType:jsontypes.NormalizedType{},`,
 			// Holder/Leaf is not recursive and stays a nested object.
 			`"leaf":schema.SingleNestedAttribute{`,
 		} {
@@ -174,11 +186,75 @@ func TestGenerateResourceRecursiveDefinitionsAsJSON(t *testing.T) {
 				t.Errorf("%s: generated code missing %s\n%s", name, want, code)
 			}
 		}
+		// Only the resource plans the state value for a semantically equal configuration.
+		if got, want := strings.Count(compact, "generic.UseStateForSemanticallyEqualJSON()"), map[string]int{"resource": 3, "singular data source": 0}[name]; got != want {
+			t.Errorf("%s: %d UseStateForSemanticallyEqualJSON plan modifiers, want %d", name, got, want)
+		}
 		// Nothing below the cut is emitted or mapped.
 		for _, unwanted := range []string{`"kind"`, `"children"`, `"Children"`} {
 			if strings.Contains(compact, unwanted) {
 				t.Errorf("%s: generated code contains %s from inside a recursive definition", name, unwanted)
 			}
+		}
+	}
+}
+
+// The shape of AWS::BedrockAgentCore::GatewayTarget's two JSON attributes, from
+// the cached CloudFormation schema. generic's shaped JSON tests use the same
+// text (gatewayTargetSchemaShape) with the JSON the live run recorded.
+func TestRecursiveDefinitionsJSONShapeGatewayTarget(t *testing.T) {
+	t.Parallel()
+
+	schema, err := os.ReadFile(repoPath(t, "internal", "service", "cloudformation", "schemas", "AWS_BedrockAgentCore_GatewayTarget.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, _, err := recursiveDefinitionsAsJSON(schema)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc struct {
+		Definitions map[string]struct {
+			Properties map[string]map[string]any `json:"properties"`
+		} `json:"definitions"`
+	}
+	if err := json.Unmarshal(got, &doc); err != nil {
+		t.Fatal(err)
+	}
+	const want = jsonShapeCommentPrefix + `{"root":{"node":"SchemaDefinition"},"nodes":{"SchemaDefinition":{"Items":{"node":"SchemaDefinition"},"Properties":{"empty":"{}","node":"SchemaDefinition"},"Required":{"empty":"[]"}}}}`
+	for _, name := range []string{"InputSchema", "OutputSchema"} {
+		if comment := doc.Definitions["ToolDefinition"].Properties[name]["$comment"]; comment != want {
+			t.Errorf("ToolDefinition/%s $comment = %v, want %s", name, comment, want)
+		}
+	}
+}
+
+func TestJSONShapeOf(t *testing.T) {
+	t.Parallel()
+
+	const doc = `{"definitions": {
+		"Rec":    {"type": "object", "properties": {"Tags": {"type": "array", "items": {"type": "string"}}, "Next": {"$ref": "#/definitions/Rec"}, "Grid": {"type": "array", "items": {"type": "array", "items": {"$ref": "#/definitions/Rec"}}}, "Inline": {"type": "object", "properties": {"Codes": {"type": "array"}}}, "Mixed": {"type": "object", "patternProperties": {"^a": {"$ref": "#/definitions/Rec"}, "^b": {"$ref": "#/definitions/Plain"}}}}},
+		"Plain":  {"type": "object", "properties": {"Name": {"type": "string"}, "Self": {"$ref": "#/definitions/Plain"}}},
+		"Alias":  {"$ref": "#/definitions/Alias"}
+	}}`
+	var pristine any
+	if err := json.Unmarshal([]byte(doc), &pristine); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct{ schema, want string }{
+		{`{"$ref": "#/definitions/Rec"}`, `{"root":{"node":"Rec"},"nodes":{"Rec":{"Grid":{"empty":"[]"},"Inline":{"node":"Rec/Inline"},"Mixed":{"empty":"{}"},"Next":{"node":"Rec"},"Tags":{"empty":"[]"}},"Rec/Inline":{"Codes":{"empty":"[]"}}}}`},
+		// Nothing below can be left out: no shape, the attribute stays Normalized.
+		{`{"$ref": "#/definitions/Plain"}`, ``},
+		{`{"type": "array", "items": {"$ref": "#/definitions/Plain"}}`, ``},
+		{`{"$ref": "#/definitions/Alias"}`, ``},
+		{`{"allOf": [{"$ref": "#/definitions/Rec"}]}`, ``},
+	} {
+		var schema map[string]any
+		if err := json.Unmarshal([]byte(tc.schema), &schema); err != nil {
+			t.Fatal(err)
+		}
+		if got := jsonShapeOf(pristine, schema); got != tc.want {
+			t.Errorf("jsonShapeOf(%s)\n got %s\nwant %s", tc.schema, got, tc.want)
 		}
 	}
 }
