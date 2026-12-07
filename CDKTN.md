@@ -27,11 +27,22 @@ upstream bump is a rebase. Current upstream base: **v1.112.0**.
 | Emit IAM policy documents as normalized JSON | `all_schemas.hcl` edit + generated output of the commit above (IAM Role, Group, User, ManagedPolicy) |
 | generic: do not report list elements with unknown values as duplicates | issue [#3442](https://github.com/hashicorp/terraform-provider-awscc/issues/3442), stopgap PR [#3443](https://github.com/hashicorp/terraform-provider-awscc/pull/3443): both open; root cause is `listvalidator.UniqueValues`: [terraform-plugin-framework-validators#359](https://github.com/hashicorp/terraform-plugin-framework-validators/issues/359) / PR [#360](https://github.com/hashicorp/terraform-plugin-framework-validators/pull/360), open |
 | generic: remove undeclared read-only properties from Auto Scaling group updates | issue [#3440](https://github.com/hashicorp/terraform-provider-awscc/issues/3440), PR [#3447](https://github.com/hashicorp/terraform-provider-awscc/pull/3447) (SuspendedProcesses): open; the defect is AWS's handler, reported as [cloudformation-coverage-roadmap#2603](https://github.com/aws-cloudformation/cloudformation-coverage-roadmap/issues/2603) (open); drop the entry once fixed |
+| generator: recursive_definitions_as_json for recursive CloudFormation definitions | issues [#95](https://github.com/hashicorp/terraform-provider-awscc/issues/95), [#2817](https://github.com/hashicorp/terraform-provider-awscc/issues/2817): open; our change is not filed upstream yet; complements open PR [#3227](https://github.com/hashicorp/terraform-provider-awscc/pull/3227) (WAFv2 depth-limited schemas) |
+| Lift suppression: BedrockAgentCore GatewayTarget | `all_schemas.hcl` edit + generated output; needs the four commits around it |
+| runtime: read an empty date-time string as null | issues [#1572](https://github.com/hashicorp/terraform-provider-awscc/issues/1572), [#2004](https://github.com/hashicorp/terraform-provider-awscc/issues/2004) (Bedrock Agent `PreparedAt: ""`): open, no upstream PR yet; no generated change |
+| runtime: ShapedJSON, JSON strings whose left-out empty members are equal | goes upstream with recursive_definitions_as_json; like Normalized, kept as a string in the read-back prior (see the JSON document reordering row) |
+| generator: derive a JSON shape for recursive definitions rendered as JSON | goes upstream with recursive_definitions_as_json |
+| Regenerate BedrockAgentCore GatewayTarget with shaped JSON schemas | generated output of the commit above (GatewayTarget only) |
 
 Upstream statuses checked 2026-12-08. Upstream removed the legacy generators
 (`internal/provider/generators/`, [#3438](https://github.com/hashicorp/terraform-provider-awscc/pull/3438),
 merged 2026-12-04, after v1.112.0): on the bump that brings it in, carried commits keep only their
 bigdiffer half.
+
+The GatewayTarget series (recursive_definitions_as_json to its regenerate) was verified live on
+2026-12-08 on the v1.111.0 series: create, empty second plan, in-place update, import, data source
+and destroy, on Terraform 1.17.0 and OpenTofu 1.13.2. The v1.112.0 schema refresh left
+`AWS::BedrockAgentCore::GatewayTarget` unchanged.
 
 Distribution-only commits (never upstreamed): CI/release automation, registry address, this file.
 Upstream's internal automation (`.release/`, `.teamcity/`, `META.d/`, its workflows) is deleted here.
