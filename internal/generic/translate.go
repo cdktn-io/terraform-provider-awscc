@@ -13,6 +13,7 @@ import (
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework-jsontypes/jsontypes"
+	"github.com/hashicorp/terraform-plugin-framework-timetypes/timetypes"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 	ccdiag "github.com/hashicorp/terraform-provider-awscc/internal/errs/diag"
@@ -499,6 +500,12 @@ func (t toTerraform) valueFromRaw(ctx context.Context, schema typeAtTerraformPat
 		return tftypes.NewValue(tftypes.Number, v), nil
 
 	case string:
+		// Some handlers return "" for a date-time property that has no value yet
+		// (GatewayTarget LastSynchronizedAt, Bedrock Agent PreparedAt). "" is
+		// never a valid RFC 3339 value, so it can only mean "not set".
+		if v == "" && (timetypes.RFC3339Type{}).Equal(attrType) {
+			return tftypes.NewValue(typ, nil), nil
+		}
 		return tftypes.NewValue(tftypes.String, v), nil
 
 	//
