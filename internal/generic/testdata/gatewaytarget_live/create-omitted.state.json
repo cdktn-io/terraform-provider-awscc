@@ -1,0 +1,1 @@
+[{"name":"omitted","description":"Omitted members, no output schema","input_schema":"{\"Properties\":{\"a\":{\"Type\":\"string\"},\"list\":{\"Type\":\"array\"},\"obj\":{\"Type\":\"object\"}},\"Type\":\"object\"}","output_schema":null}]

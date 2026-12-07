@@ -24,8 +24,8 @@ type toCloudControl struct {
 	tfToCfNameMap     map[string]string
 	pathAwareNames    bool
 	pathTfToCfNameMap map[string]string // "CfParentPath/tfAttr" → CF property name
-	// keepJSONStrings leaves Normalized JSON values as strings instead of
-	// decoding them, so the prior state given to reorderKeyValueSlicesToMatchPrior
+	// keepJSONStrings leaves Normalized and ShapedJSON values as strings instead
+	// of decoding them, so the prior state given to reorderKeyValueSlicesToMatchPrior
 	// marks JSON documents as opaque.
 	keepJSONStrings bool
 }
@@ -105,7 +105,8 @@ func (t toCloudControl) rawFromValue(ctx context.Context, schema typeAtTerraform
 		if err := val.As(&s); err != nil {
 			return nil, err
 		}
-		if !t.keepJSONStrings && new(jsontypes.NormalizedType).Equal(attributeType) {
+		_, shaped := attributeType.(ShapedJSONType)
+		if !t.keepJSONStrings && (shaped || new(jsontypes.NormalizedType).Equal(attributeType)) {
 			var v any
 			diags := jsontypes.NewNormalizedValue(s).Unmarshal(&v)
 			if diags.HasError() {
