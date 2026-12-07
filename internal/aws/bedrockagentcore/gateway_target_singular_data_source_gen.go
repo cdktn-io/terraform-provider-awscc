@@ -1087,6 +1087,7 @@ func gatewayTargetDataSource(ctx context.Context) (datasource.DataSource, error)
 		//	                        "type": "string"
 		//	                      },
 		//	                      "InputSchema": {
+		//	                        "$comment": "awscc:json-shape {\"root\":{\"node\":\"SchemaDefinition\"},\"nodes\":{\"SchemaDefinition\":{\"Items\":{\"node\":\"SchemaDefinition\"},\"Properties\":{\"empty\":\"{}\",\"node\":\"SchemaDefinition\"},\"Required\":{\"empty\":\"[]\"}}}}",
 		//	                        "description": "A JSON document: the CloudFormation definition SchemaDefinition is recursive and has no nested attribute form. Its keys are CloudFormation property names.",
 		//	                        "type": "object"
 		//	                      },
@@ -1094,6 +1095,7 @@ func gatewayTargetDataSource(ctx context.Context) (datasource.DataSource, error)
 		//	                        "type": "string"
 		//	                      },
 		//	                      "OutputSchema": {
+		//	                        "$comment": "awscc:json-shape {\"root\":{\"node\":\"SchemaDefinition\"},\"nodes\":{\"SchemaDefinition\":{\"Items\":{\"node\":\"SchemaDefinition\"},\"Properties\":{\"empty\":\"{}\",\"node\":\"SchemaDefinition\"},\"Required\":{\"empty\":\"[]\"}}}}",
 		//	                        "description": "A JSON document: the CloudFormation definition SchemaDefinition is recursive and has no nested attribute form. Its keys are CloudFormation property names.",
 		//	                        "type": "object"
 		//	                      }
@@ -1586,7 +1588,7 @@ func gatewayTargetDataSource(ctx context.Context) (datasource.DataSource, error)
 													}, /*END ATTRIBUTE*/
 													// Property: InputSchema
 													"input_schema": schema.StringAttribute{ /*START ATTRIBUTE*/
-														CustomType:  jsontypes.NormalizedType{},
+														CustomType:  generic.ShapedJSONType{Shape: "{\"root\":{\"node\":\"SchemaDefinition\"},\"nodes\":{\"SchemaDefinition\":{\"Items\":{\"node\":\"SchemaDefinition\"},\"Properties\":{\"empty\":\"{}\",\"node\":\"SchemaDefinition\"},\"Required\":{\"empty\":\"[]\"}}}}"},
 														Description: "A JSON document: the CloudFormation definition SchemaDefinition is recursive and has no nested attribute form. Its keys are CloudFormation property names.",
 														Computed:    true,
 													}, /*END ATTRIBUTE*/
@@ -1596,7 +1598,7 @@ func gatewayTargetDataSource(ctx context.Context) (datasource.DataSource, error)
 													}, /*END ATTRIBUTE*/
 													// Property: OutputSchema
 													"output_schema": schema.StringAttribute{ /*START ATTRIBUTE*/
-														CustomType:  jsontypes.NormalizedType{},
+														CustomType:  generic.ShapedJSONType{Shape: "{\"root\":{\"node\":\"SchemaDefinition\"},\"nodes\":{\"SchemaDefinition\":{\"Items\":{\"node\":\"SchemaDefinition\"},\"Properties\":{\"empty\":\"{}\",\"node\":\"SchemaDefinition\"},\"Required\":{\"empty\":\"[]\"}}}}"},
 														Description: "A JSON document: the CloudFormation definition SchemaDefinition is recursive and has no nested attribute form. Its keys are CloudFormation property names.",
 														Computed:    true,
 													}, /*END ATTRIBUTE*/
