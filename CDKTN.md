@@ -8,25 +8,30 @@ carried patch to disappear on a future upstream bump. Licence (MPL-2.0) and copy
 upstream's and stay untouched.
 
 Branch `cdktn/main` = an upstream release tag + the commits below, kept as a linear series so an
-upstream bump is a rebase.
+upstream bump is a rebase. Current upstream base: **v1.112.0**.
 
 ## Carried patches
 
 | Commit title | Upstream status |
 | --- | --- |
-| generator: support list of list, treat "" string default as no default | issues [#3380](https://github.com/hashicorp/terraform-provider-awscc/issues/3380) (CodeBuild FilterGroups), [#3308](https://github.com/hashicorp/terraform-provider-awscc/issues/3308) (CloudFront `""` default): open, no upstream PR yet |
+| generator: support list of list, treat "" string default as no default | issues [#3380](https://github.com/hashicorp/terraform-provider-awscc/issues/3380) (CodeBuild FilterGroups), [#3308](https://github.com/hashicorp/terraform-provider-awscc/issues/3308) (CloudFront `""` default); PR [#3444](https://github.com/hashicorp/terraform-provider-awscc/pull/3444) open (list of lists + CodeBuild, bigdiffer only) |
 | Regenerate resources affected by the "" default change | generated output of the commit above |
 | Lift suppressions: CloudFront Distribution, Cognito UserPool, CodeBuild Project | `all_schemas.hcl` edits + generated output; relies on `path_aware_attribute_names` (upstream [#3284](https://github.com/hashicorp/terraform-provider-awscc/pull/3284), merged) |
 | Carry upstream PR #3309: path-aware translator for unknowns and List | [#3309](https://github.com/hashicorp/terraform-provider-awscc/pull/3309) open (head `bc4b7b2a`, identical to our copy); fixes issue [#3307](https://github.com/hashicorp/terraform-provider-awscc/issues/3307) |
 | Lift suppression: EKS Nodegroup | `all_schemas.hcl` edit + generated output |
-| Lift suppression: SES ReceiptRule | `all_schemas.hcl` edit + generated output; `path_aware_attribute_names` for the IamRoleArn/IAMRoleARN collision, issue [#3280](https://github.com/hashicorp/terraform-provider-awscc/issues/3280) |
-| generator: resolve definition aliases before expanding the schema | issue [#1515](https://github.com/hashicorp/terraform-provider-awscc/issues/1515) (Logs Transformer part): no upstream PR yet; root cause is one-hop `$ref` resolution in `aws-cloudformation-resource-schema-sdk-go` `Expand` |
-| Lift suppression: Logs Transformer | `all_schemas.hcl` edit + generated output of the commit above |
-| generic: leave JSON document attributes out of read-back reordering | issue [#509](https://github.com/hashicorp/terraform-provider-awscc/issues/509) (array reordering inside Normalized documents, a side effect of the [#3058](https://github.com/hashicorp/terraform-provider-awscc/issues/3058) fix): no upstream PR yet |
+| Lift suppression: SES ReceiptRule | `all_schemas.hcl` edit + generated output; `path_aware_attribute_names` for the IamRoleArn/IAMRoleARN collision, issue [#3280](https://github.com/hashicorp/terraform-provider-awscc/issues/3280); PR [#3445](https://github.com/hashicorp/terraform-provider-awscc/pull/3445) open |
+| deps: pin aws-cloudformation-resource-schema-sdk-go to the merged reference-chain fix | issue [#1515](https://github.com/hashicorp/terraform-provider-awscc/issues/1515) (Logs Transformer part); fix is [aws-cloudformation-resource-schema-sdk-go#73](https://github.com/hashicorp/aws-cloudformation-resource-schema-sdk-go/pull/73), merged 2026-12-07, not yet released (latest v0.24.0); drop the pin once upstream requires a release containing it |
+| Lift suppression: Logs Transformer | `all_schemas.hcl` edit + generated output, relies on the pin above |
+| generic: leave JSON document attributes out of read-back reordering | issue [#509](https://github.com/hashicorp/terraform-provider-awscc/issues/509) (array reordering inside Normalized documents, a side effect of the [#3058](https://github.com/hashicorp/terraform-provider-awscc/issues/3058) fix); PR [#3446](https://github.com/hashicorp/terraform-provider-awscc/pull/3446) open |
 | generator: json_string_properties emits named string properties as normalized JSON | issues [#402](https://github.com/hashicorp/terraform-provider-awscc/issues/402), [#398](https://github.com/hashicorp/terraform-provider-awscc/issues/398), [#509](https://github.com/hashicorp/terraform-provider-awscc/issues/509), [#1893](https://github.com/hashicorp/terraform-provider-awscc/issues/1893): no upstream PR yet; adds the `json_string_properties` row attribute |
 | Emit IAM policy documents as normalized JSON | `all_schemas.hcl` edit + generated output of the commit above (IAM Role, Group, User, ManagedPolicy) |
-| generic: do not report list elements with unknown values as duplicates | no upstream issue or PR yet; root cause is `listvalidator.UniqueValues` in terraform-plugin-framework-validators v0.19.0 (unfixed on its main), no issue there yet either |
-| generic: remove undeclared read-only properties from Auto Scaling group updates | issue [#3440](https://github.com/hashicorp/terraform-provider-awscc/issues/3440) open; no upstream PR yet; the defect is AWS's handler, drop the table entry once fixed |
+| generic: do not report list elements with unknown values as duplicates | issue [#3442](https://github.com/hashicorp/terraform-provider-awscc/issues/3442), stopgap PR [#3443](https://github.com/hashicorp/terraform-provider-awscc/pull/3443): both open; root cause is `listvalidator.UniqueValues`: [terraform-plugin-framework-validators#359](https://github.com/hashicorp/terraform-plugin-framework-validators/issues/359) / PR [#360](https://github.com/hashicorp/terraform-plugin-framework-validators/pull/360), open |
+| generic: remove undeclared read-only properties from Auto Scaling group updates | issue [#3440](https://github.com/hashicorp/terraform-provider-awscc/issues/3440), PR [#3447](https://github.com/hashicorp/terraform-provider-awscc/pull/3447) (SuspendedProcesses): open; the defect is AWS's handler, reported as [cloudformation-coverage-roadmap#2603](https://github.com/aws-cloudformation/cloudformation-coverage-roadmap/issues/2603) (open); drop the entry once fixed |
+
+Upstream statuses checked 2026-12-08. Upstream removed the legacy generators
+(`internal/provider/generators/`, [#3438](https://github.com/hashicorp/terraform-provider-awscc/pull/3438),
+merged 2026-12-04, after v1.112.0): on the bump that brings it in, carried commits keep only their
+bigdiffer half.
 
 Distribution-only commits (never upstreamed): CI/release automation, registry address, this file.
 Upstream's internal automation (`.release/`, `.teamcity/`, `META.d/`, its workflows) is deleted here.
@@ -70,7 +75,7 @@ gh pr view 3309 -R hashicorp/terraform-provider-awscc --json state  # merged: re
 git switch -c bump/v1.112.0 cdktn/main
 git rebase --onto upstream-tags/v1.112.0 upstream-tags/v1.111.0
 # Conflicts, per stopped commit:
-#  - files upstream changed but we deleted (workflows, .release/, .teamcity/, META.d/):  git status --short | awk '/^DU/{print $2}' | xargs git rm
+#  - files upstream changed but we deleted (workflows, .release/, .teamcity/, META.d/):  git status --short | awk '/^UD/{print $2}' | xargs git rm
 #  - generated files (*_gen.go, docs/, import_examples_gen.json): take either side, regenerate below
 #  - all_schemas.hcl / generator code: resolve by hand (these are the real patches)
 git rebase --continue
