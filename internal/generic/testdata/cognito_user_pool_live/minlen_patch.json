@@ -1,0 +1,129 @@
+[
+  {
+    "op": "remove",
+    "path": "/Schema/22"
+  },
+  {
+    "op": "remove",
+    "path": "/Schema/21"
+  },
+  {
+    "op": "remove",
+    "path": "/Schema/20"
+  },
+  {
+    "op": "remove",
+    "path": "/Schema/19"
+  },
+  {
+    "op": "remove",
+    "path": "/Schema/18"
+  },
+  {
+    "op": "remove",
+    "path": "/Schema/16"
+  },
+  {
+    "op": "remove",
+    "path": "/Schema/15"
+  },
+  {
+    "op": "remove",
+    "path": "/Schema/14"
+  },
+  {
+    "op": "remove",
+    "path": "/Schema/13"
+  },
+  {
+    "op": "remove",
+    "path": "/Schema/12"
+  },
+  {
+    "op": "remove",
+    "path": "/Schema/11"
+  },
+  {
+    "op": "remove",
+    "path": "/Schema/10"
+  },
+  {
+    "op": "remove",
+    "path": "/Schema/9"
+  },
+  {
+    "op": "remove",
+    "path": "/Schema/8"
+  },
+  {
+    "op": "remove",
+    "path": "/Schema/7"
+  },
+  {
+    "op": "remove",
+    "path": "/Schema/6"
+  },
+  {
+    "op": "remove",
+    "path": "/Schema/5"
+  },
+  {
+    "op": "remove",
+    "path": "/Schema/4"
+  },
+  {
+    "op": "remove",
+    "path": "/Schema/3"
+  },
+  {
+    "op": "remove",
+    "path": "/Schema/2"
+  },
+  {
+    "op": "remove",
+    "path": "/Schema/1"
+  },
+  {
+    "op": "remove",
+    "path": "/Schema/0"
+  },
+  {
+    "op": "replace",
+    "path": "/Policies/PasswordPolicy/MinimumLength",
+    "value": 12
+  },
+  {
+    "op": "add",
+    "path": "/Schema/1",
+    "value": {
+      "AttributeDataType": "String",
+      "DeveloperOnlyAttribute": false,
+      "Mutable": true,
+      "Name": "dept",
+      "Required": false,
+      "StringAttributeConstraints": {
+        "MaxLength": "64",
+        "MinLength": "1"
+      }
+    }
+  },
+  {
+    "op": "add",
+    "path": "/Schema/2",
+    "value": {
+      "AttributeDataType": "Number",
+      "DeveloperOnlyAttribute": false,
+      "Mutable": true,
+      "Name": "level",
+      "NumberAttributeConstraints": {
+        "MaxValue": "10",
+        "MinValue": "0"
+      },
+      "Required": false,
+      "StringAttributeConstraints": {
+        "MaxLength": "10",
+        "MinLength": "10"
+      }
+    }
+  }
+]

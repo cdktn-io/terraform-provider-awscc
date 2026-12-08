@@ -629,7 +629,7 @@ func (r *genericResource) Read(ctx context.Context, request resource.ReadRequest
 			tflog.Warn(ctx, "Failed to extract prior state for list ordering", map[string]any{"error": err.Error()})
 		}
 	}
-	val, err := translator.FromString(ctx, schema, aws.ToString(description.Properties), priorMap)
+	val, err := translator.FromString(ctx, schema, r.withKeyedListsNormalized(ctx, currentState, aws.ToString(description.Properties)), priorMap)
 
 	if err != nil {
 		response.Diagnostics.AddError(
@@ -757,6 +757,16 @@ func (r *genericResource) Update(ctx context.Context, request resource.UpdateReq
 	patchDocument, diags := r.removeUndeclaredReadOnlyProperties(ctx, conn, id, patchDocument)
 	response.Diagnostics.Append(diags...)
 	if response.Diagnostics.HasError() {
+		return
+	}
+
+	patchDocument, skipUpdate, diags := r.keyedListUpdatePatch(ctx, conn, id, patchDocument, plannedDesiredState)
+	response.Diagnostics.Append(diags...)
+	if response.Diagnostics.HasError() {
+		return
+	}
+	if skipUpdate {
+		r.updateWithoutPatch(ctx, id, request, response)
 		return
 	}
 
@@ -1008,7 +1018,7 @@ func (r *genericResource) populateUnknownValues(ctx context.Context, id string, 
 		return diags
 	}
 
-	err = SetUnknownValuesFromResourceModel(ctx, state, unknowns, aws.ToString(description.Properties), r.toTerraformTranslator())
+	err = SetUnknownValuesFromResourceModel(ctx, state, unknowns, r.withKeyedListsNormalized(ctx, state, aws.ToString(description.Properties)), r.toTerraformTranslator())
 
 	if err != nil {
 		diags.AddError(
