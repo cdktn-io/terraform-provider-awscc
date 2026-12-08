@@ -54,18 +54,22 @@ generator and `internal/provider/all_schemas.hcl`; regenerate with bigdiffer (of
 
 ## Known limits of lifted resources
 
-- `awscc_cognito_user_pool` `schema` (fixed by the keyed-list commit, **not yet verified live**; the
-  defect was found live on 2026-12-08). Reads keep the configured entries in configured order and
-  names (`dept` for the service's `custom:dept`) and drop the standard attributes the configuration
-  does not list. Plans match entries by name. Updates never remove or change an entry, and send an
-  `add` only for a new custom attribute. What remains limited:
-  - Adding a custom attribute relies on Cloud Control's handler accepting an appended `Schema`
-    entry (CloudFormation documents `Schema` as "No interruption"); not yet tried.
+- `awscc_cognito_user_pool` `schema` (fixed by the keyed-list commit; verified live on 2026-12-08,
+  Terraform 1.17.0 and OpenTofu 1.13.2: create, empty second plan, unrelated update, adding a custom
+  attribute, import and destroy). Reads keep the configured entries in configured order and names
+  (`dept` for the service's `custom:dept`) and drop the standard attributes the configuration does
+  not list. Plans match entries by name. Updates never remove or change an entry, and send one
+  appended `Schema` entry for a new custom attribute, which Cloud Control accepts. Chosen behaviour:
   - Changing or removing an existing custom attribute is a plan-time error, as the service allows
     neither. A newly listed standard attribute whose values differ from the pool's fails at apply.
-  - A custom attribute added outside Terraform makes plans fail until the configuration lists it.
+  - Strict on outside changes: a custom attribute added outside Terraform makes every plan fail
+    until `schema` lists it. It is not ignored, because the attribute can never be removed and a
+    silent mismatch would hide that. Not tried live.
+  - Permissive on standard attributes: leaving one out of `schema` is accepted, even one created
+    with `required = true`, and the pool keeps it. terraform-provider-aws errors at apply here.
   - After an import, or after reordering `schema`, the plan shows one in-place update of `schema`
-    that sends nothing to AWS. Leaving a standard attribute out of `schema` is accepted as is.
+    that sends nothing to AWS.
+  - The `dev:` prefix of developer-only attributes follows the AWS documentation; not tried live.
 
 ## Registry address and naming
 
@@ -122,7 +126,8 @@ previous series reachable.
 ## Release
 
 ```sh
-git switch cdktn/main && git pull --ff-only
+# After a bump cdktn/main was force-moved, so a pull cannot fast-forward: reset to it instead.
+git fetch origin && git switch cdktn/main && git reset --hard origin/cdktn/main
 git tag -a v1.112.0 -m "cdktn-io/awscc v1.112.0 (upstream v1.112.0 + carried patches)"
 git push origin v1.112.0
 ```
