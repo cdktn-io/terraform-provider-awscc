@@ -33,6 +33,7 @@ upstream bump is a rebase. Current upstream base: **v1.112.0**.
 | runtime: ShapedJSON, JSON strings whose left-out empty members are equal | goes upstream with recursive_definitions_as_json; like Normalized, kept as a string in the read-back prior (see the JSON document reordering row) |
 | generator: derive a JSON shape for recursive definitions rendered as JSON | goes upstream with recursive_definitions_as_json |
 | Regenerate BedrockAgentCore GatewayTarget with shaped JSON schemas | generated output of the commit above (GatewayTarget only) |
+| generic: match Cognito UserPool Schema entries by name, never remove them on update | issue [#1520](https://github.com/hashicorp/terraform-provider-awscc/issues/1520): open, our change is not filed upstream yet; open PR [#3417](https://github.com/hashicorp/terraform-provider-awscc/pull/3417) (unordered-list identity matching) does not reach this attribute; runtime only (`internal/generic/keyed_list_properties.go`, table keyed by CloudFormation type), no generated change |
 
 Upstream statuses checked 2026-12-08. Upstream removed the legacy generators
 (`internal/provider/generators/`, [#3438](https://github.com/hashicorp/terraform-provider-awscc/pull/3438),
@@ -53,12 +54,18 @@ generator and `internal/provider/all_schemas.hcl`; regenerate with bigdiffer (of
 
 ## Known limits of lifted resources
 
-- `awscc_cognito_user_pool`: do not set `schema` (found live on 2026-12-08, also present in
-  v1.111.0). Cloud Control returns all standard attributes plus the custom ones under `custom:`
-  names, and the provider compares the list by position. Every plan then shows a diff, and any
-  update of the pool fails with "Existing schema attributes cannot be modified or deleted". Without
-  `schema` the resource creates, updates and imports cleanly. Upstream issue
-  [#1520](https://github.com/hashicorp/terraform-provider-awscc/issues/1520); a fix is not carried yet.
+- `awscc_cognito_user_pool` `schema` (fixed by the keyed-list commit, **not yet verified live**; the
+  defect was found live on 2026-12-08). Reads keep the configured entries in configured order and
+  names (`dept` for the service's `custom:dept`) and drop the standard attributes the configuration
+  does not list. Plans match entries by name. Updates never remove or change an entry, and send an
+  `add` only for a new custom attribute. What remains limited:
+  - Adding a custom attribute relies on Cloud Control's handler accepting an appended `Schema`
+    entry (CloudFormation documents `Schema` as "No interruption"); not yet tried.
+  - Changing or removing an existing custom attribute is a plan-time error, as the service allows
+    neither. A newly listed standard attribute whose values differ from the pool's fails at apply.
+  - A custom attribute added outside Terraform makes plans fail until the configuration lists it.
+  - After an import, or after reordering `schema`, the plan shows one in-place update of `schema`
+    that sends nothing to AWS. Leaving a standard attribute out of `schema` is accepted as is.
 
 ## Registry address and naming
 
