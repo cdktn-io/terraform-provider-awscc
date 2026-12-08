@@ -51,6 +51,15 @@ Generated files (`internal/aws/**/*_gen.go`, `docs/`, `examples/**/import-by-*`,
 `internal/provider/import_examples_gen.json`) are never hand-edited: the sources of truth are the
 generator and `internal/provider/all_schemas.hcl`; regenerate with bigdiffer (offline, no AWS).
 
+## Known limits of lifted resources
+
+- `awscc_cognito_user_pool`: do not set `schema` (found live on 2026-12-08, also present in
+  v1.111.0). Cloud Control returns all standard attributes plus the custom ones under `custom:`
+  names, and the provider compares the list by position. Every plan then shows a diff, and any
+  update of the pool fails with "Existing schema attributes cannot be modified or deleted". Without
+  `schema` the resource creates, updates and imports cleanly. Upstream issue
+  [#1520](https://github.com/hashicorp/terraform-provider-awscc/issues/1520); a fix is not carried yet.
+
 ## Registry address and naming
 
 - `main.go` serves `registry.terraform.io/cdktn-io/awscc`; the User-Agent and caller docs URL in
