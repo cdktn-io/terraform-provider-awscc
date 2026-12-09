@@ -23,6 +23,34 @@ func init() {
 // This Terraform data source corresponds to the CloudFormation AWS::Lambda::Function resource.
 func functionDataSource(ctx context.Context) (datasource.DataSource, error) {
 	attributes := map[string]schema.Attribute{ /*START SCHEMA*/
+		// Property: AcceleratorConfig
+		// CloudFormation resource type schema:
+		//
+		//	{
+		//	  "additionalProperties": false,
+		//	  "description": "",
+		//	  "properties": {
+		//	    "AcceleratorMemorySize": {
+		//	      "description": "The minimum amount of memory (in GB) of each accelerator device exposed to the execution environment. Lambda might allocate more, depending on the accelerator instance types available. Valid values: 3, 6, 12, 16, 24, 48.",
+		//	      "type": "integer"
+		//	    }
+		//	  },
+		//	  "required": [
+		//	    "AcceleratorMemorySize"
+		//	  ],
+		//	  "type": "object"
+		//	}
+		"accelerator_config": schema.SingleNestedAttribute{ /*START ATTRIBUTE*/
+			Attributes: map[string]schema.Attribute{ /*START SCHEMA*/
+				// Property: AcceleratorMemorySize
+				"accelerator_memory_size": schema.Int64Attribute{ /*START ATTRIBUTE*/
+					Description: "The minimum amount of memory (in GB) of each accelerator device exposed to the execution environment. Lambda might allocate more, depending on the accelerator instance types available. Valid values: 3, 6, 12, 16, 24, 48.",
+					Computed:    true,
+				}, /*END ATTRIBUTE*/
+			}, /*END SCHEMA*/
+			Description: "",
+			Computed:    true,
+		}, /*END ATTRIBUTE*/
 		// Property: Architectures
 		// CloudFormation resource type schema:
 		//
@@ -151,7 +179,7 @@ func functionDataSource(ctx context.Context) (datasource.DataSource, error) {
 		//	      "type": "string"
 		//	    },
 		//	    "S3ObjectStorageMode": {
-		//	      "description": "",
+		//	      "description": "Specifies the storage mode for the deployment package. Use ``COPY`` to store the package in LAMlong-managed storage. Use ``REFERENCE`` to read the package directly from the Amazon S3 bucket. If omitted, the default is ``COPY``.",
 		//	      "enum": [
 		//	        "COPY",
 		//	        "REFERENCE"
@@ -195,7 +223,7 @@ func functionDataSource(ctx context.Context) (datasource.DataSource, error) {
 				}, /*END ATTRIBUTE*/
 				// Property: S3ObjectStorageMode
 				"s3_object_storage_mode": schema.StringAttribute{ /*START ATTRIBUTE*/
-					Description: "",
+					Description: "Specifies the storage mode for the deployment package. Use ``COPY`` to store the package in LAMlong-managed storage. Use ``REFERENCE`` to read the package directly from the Amazon S3 bucket. If omitted, the default is ``COPY``.",
 					Computed:    true,
 				}, /*END ATTRIBUTE*/
 				// Property: S3ObjectVersion
@@ -272,13 +300,18 @@ func functionDataSource(ctx context.Context) (datasource.DataSource, error) {
 		//
 		//	{
 		//	  "additionalProperties": false,
-		//	  "description": "Configuration settings for [durable functions](https://docs.aws.amazon.com/lambda/latest/dg/durable-functions.html), including execution timeout and retention period for execution history.",
+		//	  "description": "Configuration settings for [durable functions](https://docs.aws.amazon.com/lambda/latest/dg/durable-functions.html), including execution timeout, retention period for execution history, and an optional ARN of the KMSlong (KMS) customer managed key that is used to encrypt your durable execution's payload data, including input, output, and error payloads.",
 		//	  "properties": {
 		//	    "ExecutionTimeout": {
 		//	      "description": "The maximum time (in seconds) that a durable execution can run before timing out. This timeout applies to the entire durable execution, not individual function invocations.",
 		//	      "maximum": 31622400,
 		//	      "minimum": 1,
 		//	      "type": "integer"
+		//	    },
+		//	    "KMSKeyArn": {
+		//	      "description": "The ARN of the KMSlong (KMS) customer managed key that is used to encrypt your durable execution's payload data, including input, output, and error payloads.",
+		//	      "pattern": "^(arn:(aws[a-zA-Z-]*)?:[a-z0-9-.]+:.*)|()$",
+		//	      "type": "string"
 		//	    },
 		//	    "RetentionPeriodInDays": {
 		//	      "default": 14,
@@ -300,13 +333,18 @@ func functionDataSource(ctx context.Context) (datasource.DataSource, error) {
 					Description: "The maximum time (in seconds) that a durable execution can run before timing out. This timeout applies to the entire durable execution, not individual function invocations.",
 					Computed:    true,
 				}, /*END ATTRIBUTE*/
+				// Property: KMSKeyArn
+				"kms_key_arn": schema.StringAttribute{ /*START ATTRIBUTE*/
+					Description: "The ARN of the KMSlong (KMS) customer managed key that is used to encrypt your durable execution's payload data, including input, output, and error payloads.",
+					Computed:    true,
+				}, /*END ATTRIBUTE*/
 				// Property: RetentionPeriodInDays
 				"retention_period_in_days": schema.Int64Attribute{ /*START ATTRIBUTE*/
 					Description: "The number of days to retain execution history after a durable execution completes. After this period, execution history is no longer available through the GetDurableExecutionHistory API.",
 					Computed:    true,
 				}, /*END ATTRIBUTE*/
 			}, /*END SCHEMA*/
-			Description: "Configuration settings for [durable functions](https://docs.aws.amazon.com/lambda/latest/dg/durable-functions.html), including execution timeout and retention period for execution history.",
+			Description: "Configuration settings for [durable functions](https://docs.aws.amazon.com/lambda/latest/dg/durable-functions.html), including execution timeout, retention period for execution history, and an optional ARN of the KMSlong (KMS) customer managed key that is used to encrypt your durable execution's payload data, including input, output, and error payloads.",
 			Computed:    true,
 		}, /*END ATTRIBUTE*/
 		// Property: Environment
@@ -351,7 +389,7 @@ func functionDataSource(ctx context.Context) (datasource.DataSource, error) {
 		//	  "properties": {
 		//	    "Size": {
 		//	      "description": "The size of the function's ``/tmp`` directory.",
-		//	      "maximum": 10240,
+		//	      "maximum": 32768,
 		//	      "minimum": 512,
 		//	      "type": "integer"
 		//	    }
@@ -379,7 +417,7 @@ func functionDataSource(ctx context.Context) (datasource.DataSource, error) {
 		//	  "description": "Connection settings for an Amazon EFS or Amazon S3 Files file system. To connect a function to a file system, a mount target must be available in every Availability Zone that your function connects to. If your template contains an [AWS::EFS::MountTarget](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/aws-resource-efs-mounttarget.html) or [AWS::S3Files::MountTarget](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/aws-resource-s3files-mounttarget.html) resource, you must also specify a ``DependsOn`` attribute to ensure that the mount target is created or updated before the function.\n For more information about using the ``DependsOn`` attribute, see [DependsOn Attribute](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/aws-attribute-dependson.html).",
 		//	  "items": {
 		//	    "additionalProperties": false,
-		//	    "description": "Details about the connection between a Lambda function and an [Amazon EFS file system](https://docs.aws.amazon.com/lambda/latest/dg/configuration-filesystem.html) or an [Amazon S3 Files file system](https://docs.aws.amazon.com/lambda/latest/dg/configuration-filesystem.html).",
+		//	    "description": "Details about the connection between a Lambda function and an [Amazon EFS file system](https://docs.aws.amazon.com/lambda/latest/dg/configuration-filesystem.html) or an [Amazon S3 file system](https://docs.aws.amazon.com/lambda/latest/dg/configuration-filesystem.html).",
 		//	    "properties": {
 		//	      "Arn": {
 		//	        "description": "The Amazon Resource Name (ARN) of the Amazon EFS or Amazon S3 Files access point that provides access to the file system.",
@@ -392,6 +430,22 @@ func functionDataSource(ctx context.Context) (datasource.DataSource, error) {
 		//	        "maxLength": 160,
 		//	        "pattern": "^/mnt/[a-zA-Z0-9-_.]+$",
 		//	        "type": "string"
+		//	      },
+		//	      "S3FilesConfig": {
+		//	        "additionalProperties": false,
+		//	        "description": "The configuration for how your function accesses data on an Amazon S3 file system. Valid only when the file system access point ARN is an Amazon S3 Files access point. If you specify a different access point type (for example, Amazon Elastic File System), the operation returns an ``InvalidParameterException``.",
+		//	        "properties": {
+		//	          "DirectS3Read": {
+		//	            "description": "Specifies if a function reads from the file system for the lowest latency, or through Amazon S3 Files feature \"direct Amazon S3 bucket reads\" for the highest throughput. Valid values:\n  +  ``AUTO`` (default) – Direct reads are active for functions you configure with 512 MB or more of memory.\n  +  ``ENABLED`` – Enforces all reads are directly from the Amazon S3 bucket, regardless of available memory (less than 512 MB).\n  +  ``DISABLED`` – Routes all reads through the file system, regardless of memory configuration.\n  \n To use direct reads, you must grant the execution role the ``s3:GetObject`` and ``s3:GetObjectVersion`` permissions. If a direct read fails, Lambda automatically falls back to reading through the file system.",
+		//	            "enum": [
+		//	              "ENABLED",
+		//	              "DISABLED",
+		//	              "AUTO"
+		//	            ],
+		//	            "type": "string"
+		//	          }
+		//	        },
+		//	        "type": "object"
 		//	      }
 		//	    },
 		//	    "required": [
@@ -414,6 +468,18 @@ func functionDataSource(ctx context.Context) (datasource.DataSource, error) {
 					// Property: LocalMountPath
 					"local_mount_path": schema.StringAttribute{ /*START ATTRIBUTE*/
 						Description: "The path where the function can access the file system, starting with ``/mnt/``.",
+						Computed:    true,
+					}, /*END ATTRIBUTE*/
+					// Property: S3FilesConfig
+					"s3_files_config": schema.SingleNestedAttribute{ /*START ATTRIBUTE*/
+						Attributes: map[string]schema.Attribute{ /*START SCHEMA*/
+							// Property: DirectS3Read
+							"direct_s3_read": schema.StringAttribute{ /*START ATTRIBUTE*/
+								Description: "Specifies if a function reads from the file system for the lowest latency, or through Amazon S3 Files feature \"direct Amazon S3 bucket reads\" for the highest throughput. Valid values:\n  +  ``AUTO`` (default) – Direct reads are active for functions you configure with 512 MB or more of memory.\n  +  ``ENABLED`` – Enforces all reads are directly from the Amazon S3 bucket, regardless of available memory (less than 512 MB).\n  +  ``DISABLED`` – Routes all reads through the file system, regardless of memory configuration.\n  \n To use direct reads, you must grant the execution role the ``s3:GetObject`` and ``s3:GetObjectVersion`` permissions. If a direct read fails, Lambda automatically falls back to reading through the file system.",
+								Computed:    true,
+							}, /*END ATTRIBUTE*/
+						}, /*END SCHEMA*/
+						Description: "The configuration for how your function accesses data on an Amazon S3 file system. Valid only when the file system access point ARN is an Amazon S3 Files access point. If you specify a different access point type (for example, Amazon Elastic File System), the operation returns an ``InvalidParameterException``.",
 						Computed:    true,
 					}, /*END ATTRIBUTE*/
 				}, /*END SCHEMA*/
@@ -726,6 +792,48 @@ func functionDataSource(ctx context.Context) (datasource.DataSource, error) {
 			Description: "The identifier of the function's [runtime](https://docs.aws.amazon.com/lambda/latest/dg/lambda-runtimes.html). Runtime is required if the deployment package is a .zip file archive. Specifying a runtime results in an error if you're deploying a function using a container image.\n The following list includes deprecated runtimes. Lambda blocks creating new functions and updating existing functions shortly after each runtime is deprecated. For more information, see [Runtime use after deprecation](https://docs.aws.amazon.com/lambda/latest/dg/lambda-runtimes.html#runtime-deprecation-levels).\n For a list of all currently supported runtimes, see [Supported runtimes](https://docs.aws.amazon.com/lambda/latest/dg/lambda-runtimes.html#runtimes-supported).",
 			Computed:    true,
 		}, /*END ATTRIBUTE*/
+		// Property: RuntimeConfig
+		// CloudFormation resource type schema:
+		//
+		//	{
+		//	  "additionalProperties": false,
+		//	  "description": "",
+		//	  "properties": {
+		//	    "RuntimeAlias": {
+		//	      "description": "The name of the runtime alias that controls the function's runtime update cadence (for example, stable or latest).",
+		//	      "maxLength": 128,
+		//	      "pattern": "^[A-Za-z0-9_]([A-Za-z0-9_.-]{0,126}[A-Za-z0-9_])?$",
+		//	      "type": "string"
+		//	    },
+		//	    "RuntimeArn": {
+		//	      "description": "The Amazon Resource Name (ARN) of the runtime that the function uses.",
+		//	      "maxLength": 2048,
+		//	      "pattern": "^arn:[a-z-]+:lambda:[a-z0-9-]+:\\d{12}:runtime/.+$",
+		//	      "type": "string"
+		//	    }
+		//	  },
+		//	  "required": [
+		//	    "RuntimeArn",
+		//	    "RuntimeAlias"
+		//	  ],
+		//	  "type": "object"
+		//	}
+		"runtime_config": schema.SingleNestedAttribute{ /*START ATTRIBUTE*/
+			Attributes: map[string]schema.Attribute{ /*START SCHEMA*/
+				// Property: RuntimeAlias
+				"runtime_alias": schema.StringAttribute{ /*START ATTRIBUTE*/
+					Description: "The name of the runtime alias that controls the function's runtime update cadence (for example, stable or latest).",
+					Computed:    true,
+				}, /*END ATTRIBUTE*/
+				// Property: RuntimeArn
+				"runtime_arn": schema.StringAttribute{ /*START ATTRIBUTE*/
+					Description: "The Amazon Resource Name (ARN) of the runtime that the function uses.",
+					Computed:    true,
+				}, /*END ATTRIBUTE*/
+			}, /*END SCHEMA*/
+			Description: "",
+			Computed:    true,
+		}, /*END ATTRIBUTE*/
 		// Property: RuntimeManagementConfig
 		// CloudFormation resource type schema:
 		//
@@ -926,12 +1034,12 @@ func functionDataSource(ctx context.Context) (datasource.DataSource, error) {
 		// CloudFormation resource type schema:
 		//
 		//	{
-		//	  "description": "The amount of time (in seconds) that Lambda allows a function to run before stopping it. The default is 3 seconds. The maximum allowed value is 900 seconds. For more information, see [Lambda execution environment](https://docs.aws.amazon.com/lambda/latest/dg/runtimes-context.html).",
+		//	  "description": "The amount of time (in seconds) that Lambda allows a function to run before stopping it. The default is 3 seconds, and the maximum allowed value is 900 seconds. For functions using Lambda Managed Instances, asynchronous invocations and event source mapping invocations (except Amazon MQ and Amazon DocumentDB) support a maximum allowed value of 5,400 seconds (90 minutes). For more information, see [Lambda execution environment](https://docs.aws.amazon.com/lambda/latest/dg/runtimes-context.html).",
 		//	  "minimum": 1,
 		//	  "type": "integer"
 		//	}
 		"timeout": schema.Int64Attribute{ /*START ATTRIBUTE*/
-			Description: "The amount of time (in seconds) that Lambda allows a function to run before stopping it. The default is 3 seconds. The maximum allowed value is 900 seconds. For more information, see [Lambda execution environment](https://docs.aws.amazon.com/lambda/latest/dg/runtimes-context.html).",
+			Description: "The amount of time (in seconds) that Lambda allows a function to run before stopping it. The default is 3 seconds, and the maximum allowed value is 900 seconds. For functions using Lambda Managed Instances, asynchronous invocations and event source mapping invocations (except Amazon MQ and Amazon DocumentDB) support a maximum allowed value of 5,400 seconds (90 minutes). For more information, see [Lambda execution environment](https://docs.aws.amazon.com/lambda/latest/dg/runtimes-context.html).",
 			Computed:    true,
 		}, /*END ATTRIBUTE*/
 		// Property: TracingConfig
@@ -1034,77 +1142,87 @@ func functionDataSource(ctx context.Context) (datasource.DataSource, error) {
 
 	opts = opts.WithCloudFormationTypeName("AWS::Lambda::Function").WithTerraformTypeName("awscc_lambda_function")
 	opts = opts.WithTerraformSchema(schema)
-	opts = opts.WithAttributeNameMap(map[string]string{
-		"application_log_level":    "ApplicationLogLevel",
-		"apply_on":                 "ApplyOn",
-		"architectures":            "Architectures",
-		"arn":                      "Arn",
-		"capacity_provider_arn":    "CapacityProviderArn",
-		"capacity_provider_config": "CapacityProviderConfig",
-		"code":                     "Code",
-		"code_signing_config_arn":  "CodeSigningConfigArn",
-		"command":                  "Command",
-		"dead_letter_config":       "DeadLetterConfig",
-		"description":              "Description",
-		"durable_config":           "DurableConfig",
-		"entry_point":              "EntryPoint",
-		"environment":              "Environment",
-		"ephemeral_storage":        "EphemeralStorage",
-		"execution_environment_memory_gi_b_per_v_cpu": "ExecutionEnvironmentMemoryGiBPerVCpu",
-		"execution_timeout":                           "ExecutionTimeout",
-		"file_system_configs":                         "FileSystemConfigs",
-		"function_name":                               "FunctionName",
-		"function_scaling_config":                     "FunctionScalingConfig",
-		"handler":                                     "Handler",
-		"image_config":                                "ImageConfig",
-		"image_uri":                                   "ImageUri",
-		"ipv_6_allowed_for_dual_stack":                "Ipv6AllowedForDualStack",
-		"key":                                         "Key",
-		"kms_key_arn":                                 "KmsKeyArn",
-		"lambda_managed_instances_capacity_provider_config": "LambdaManagedInstancesCapacityProviderConfig",
-		"layers":                     "Layers",
-		"local_mount_path":           "LocalMountPath",
-		"log_format":                 "LogFormat",
-		"log_group":                  "LogGroup",
-		"logging_config":             "LoggingConfig",
-		"max_execution_environments": "MaxExecutionEnvironments",
-		"memory_size":                "MemorySize",
-		"min_execution_environments": "MinExecutionEnvironments",
-		"mode":                       "Mode",
-		"optimization_status":        "OptimizationStatus",
-		"package_type":               "PackageType",
-		"per_execution_environment_max_concurrency": "PerExecutionEnvironmentMaxConcurrency",
-		"publish_to_latest_published":               "PublishToLatestPublished",
-		"recursive_loop":                            "RecursiveLoop",
-		"reserved_concurrent_executions":            "ReservedConcurrentExecutions",
-		"retention_period_in_days":                  "RetentionPeriodInDays",
-		"role":                                      "Role",
-		"runtime":                                   "Runtime",
-		"runtime_management_config":                 "RuntimeManagementConfig",
-		"runtime_version_arn":                       "RuntimeVersionArn",
-		"s3_bucket":                                 "S3Bucket",
-		"s3_key":                                    "S3Key",
-		"s3_object_storage_mode":                    "S3ObjectStorageMode",
-		"s3_object_version":                         "S3ObjectVersion",
-		"security_group_ids":                        "SecurityGroupIds",
-		"size":                                      "Size",
-		"snap_start":                                "SnapStart",
-		"snap_start_response":                       "SnapStartResponse",
-		"source_kms_key_arn":                        "SourceKMSKeyArn",
-		"subnet_ids":                                "SubnetIds",
-		"system_log_level":                          "SystemLogLevel",
-		"tags":                                      "Tags",
-		"target_arn":                                "TargetArn",
-		"tenancy_config":                            "TenancyConfig",
-		"tenant_isolation_mode":                     "TenantIsolationMode",
-		"timeout":                                   "Timeout",
-		"tracing_config":                            "TracingConfig",
-		"update_runtime_on":                         "UpdateRuntimeOn",
-		"value":                                     "Value",
-		"variables":                                 "Variables",
-		"vpc_config":                                "VpcConfig",
-		"working_directory":                         "WorkingDirectory",
-		"zip_file":                                  "ZipFile",
+	opts = opts.WithPathAwareAttributeNameMap(map[string]string{
+		"AcceleratorConfig/accelerator_memory_size":                                                                       "AcceleratorMemorySize",
+		"CapacityProviderConfig/LambdaManagedInstancesCapacityProviderConfig/capacity_provider_arn":                       "CapacityProviderArn",
+		"CapacityProviderConfig/LambdaManagedInstancesCapacityProviderConfig/execution_environment_memory_gi_b_per_v_cpu": "ExecutionEnvironmentMemoryGiBPerVCpu",
+		"CapacityProviderConfig/LambdaManagedInstancesCapacityProviderConfig/per_execution_environment_max_concurrency":   "PerExecutionEnvironmentMaxConcurrency",
+		"CapacityProviderConfig/lambda_managed_instances_capacity_provider_config":                                        "LambdaManagedInstancesCapacityProviderConfig",
+		"Code/image_uri":                                   "ImageUri",
+		"Code/s3_bucket":                                   "S3Bucket",
+		"Code/s3_key":                                      "S3Key",
+		"Code/s3_object_storage_mode":                      "S3ObjectStorageMode",
+		"Code/s3_object_version":                           "S3ObjectVersion",
+		"Code/source_kms_key_arn":                          "SourceKMSKeyArn",
+		"Code/zip_file":                                    "ZipFile",
+		"DeadLetterConfig/target_arn":                      "TargetArn",
+		"DurableConfig/execution_timeout":                  "ExecutionTimeout",
+		"DurableConfig/kms_key_arn":                        "KMSKeyArn",
+		"DurableConfig/retention_period_in_days":           "RetentionPeriodInDays",
+		"Environment/variables":                            "Variables",
+		"EphemeralStorage/size":                            "Size",
+		"FileSystemConfigs/S3FilesConfig/direct_s3_read":   "DirectS3Read",
+		"FileSystemConfigs/arn":                            "Arn",
+		"FileSystemConfigs/local_mount_path":               "LocalMountPath",
+		"FileSystemConfigs/s3_files_config":                "S3FilesConfig",
+		"FunctionScalingConfig/max_execution_environments": "MaxExecutionEnvironments",
+		"FunctionScalingConfig/min_execution_environments": "MinExecutionEnvironments",
+		"ImageConfig/command":                              "Command",
+		"ImageConfig/entry_point":                          "EntryPoint",
+		"ImageConfig/working_directory":                    "WorkingDirectory",
+		"LoggingConfig/application_log_level":              "ApplicationLogLevel",
+		"LoggingConfig/log_format":                         "LogFormat",
+		"LoggingConfig/log_group":                          "LogGroup",
+		"LoggingConfig/system_log_level":                   "SystemLogLevel",
+		"RuntimeConfig/runtime_alias":                      "RuntimeAlias",
+		"RuntimeConfig/runtime_arn":                        "RuntimeArn",
+		"RuntimeManagementConfig/runtime_version_arn":      "RuntimeVersionArn",
+		"RuntimeManagementConfig/update_runtime_on":        "UpdateRuntimeOn",
+		"SnapStart/apply_on":                               "ApplyOn",
+		"SnapStartResponse/apply_on":                       "ApplyOn",
+		"SnapStartResponse/optimization_status":            "OptimizationStatus",
+		"Tags/key":                                         "Key",
+		"Tags/value":                                       "Value",
+		"TenancyConfig/tenant_isolation_mode":              "TenantIsolationMode",
+		"TracingConfig/mode":                               "Mode",
+		"VpcConfig/ipv_6_allowed_for_dual_stack":           "Ipv6AllowedForDualStack",
+		"VpcConfig/security_group_ids":                     "SecurityGroupIds",
+		"VpcConfig/subnet_ids":                             "SubnetIds",
+		"accelerator_config":                               "AcceleratorConfig",
+		"architectures":                                    "Architectures",
+		"arn":                                              "Arn",
+		"capacity_provider_config":                         "CapacityProviderConfig",
+		"code":                                             "Code",
+		"code_signing_config_arn":                          "CodeSigningConfigArn",
+		"dead_letter_config":                               "DeadLetterConfig",
+		"description":                                      "Description",
+		"durable_config":                                   "DurableConfig",
+		"environment":                                      "Environment",
+		"ephemeral_storage":                                "EphemeralStorage",
+		"file_system_configs":                              "FileSystemConfigs",
+		"function_name":                                    "FunctionName",
+		"function_scaling_config":                          "FunctionScalingConfig",
+		"handler":                                          "Handler",
+		"image_config":                                     "ImageConfig",
+		"kms_key_arn":                                      "KmsKeyArn",
+		"layers":                                           "Layers",
+		"logging_config":                                   "LoggingConfig",
+		"memory_size":                                      "MemorySize",
+		"package_type":                                     "PackageType",
+		"publish_to_latest_published":                      "PublishToLatestPublished",
+		"recursive_loop":                                   "RecursiveLoop",
+		"reserved_concurrent_executions":                   "ReservedConcurrentExecutions",
+		"role":                                             "Role",
+		"runtime":                                          "Runtime",
+		"runtime_config":                                   "RuntimeConfig",
+		"runtime_management_config":                        "RuntimeManagementConfig",
+		"snap_start":                                       "SnapStart",
+		"snap_start_response":                              "SnapStartResponse",
+		"tags":                                             "Tags",
+		"tenancy_config":                                   "TenancyConfig",
+		"timeout":                                          "Timeout",
+		"tracing_config":                                   "TracingConfig",
+		"vpc_config":                                       "VpcConfig",
 	})
 
 	v, err := generic.NewSingularDataSource(ctx, opts...)

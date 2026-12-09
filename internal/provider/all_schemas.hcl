@@ -5159,14 +5159,8 @@ resource_schema "aws_lambda_event_source_mapping" {
 }
 
 resource_schema "aws_lambda_function" {
-  cloudformation_type_name = "AWS::Lambda::Function"
-  frozen_since             = "2026-07-01"
-
-  # Latest schema updates are suppressed.
-  # git checkout internal/service/cloudformation/schemas/AWS_Lambda_Function.json
-  # Suppression Reason: KmsKeyArn overwrites KMSKeyArn for Terraform attribute kms_key_arn.
-  # Recursive Attribute Definitions https://github.com/hashicorp/terraform-provider-awscc/issues/3229
-  frozen_reason = "manual: KmsKeyArn overwrites KMSKeyArn for Terraform attribute kms_key_arn. Recursive Attribute Definitions https://github.com/hashicorp/terraform-provider-awscc/issues/3229"
+  cloudformation_type_name   = "AWS::Lambda::Function"
+  path_aware_attribute_names = true
 }
 
 resource_schema "aws_lambda_layer_version" {

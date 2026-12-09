@@ -33,6 +33,7 @@ upstream bump is a rebase. Current upstream base: **v1.112.0**.
 | runtime: ShapedJSON, JSON strings whose left-out empty members are equal | goes upstream with recursive_definitions_as_json; like Normalized, kept as a string in the read-back prior (see the JSON document reordering row) |
 | generator: derive a JSON shape for recursive definitions rendered as JSON | goes upstream with recursive_definitions_as_json |
 | Regenerate BedrockAgentCore GatewayTarget with shaped JSON schemas | generated output of the commit above (GatewayTarget only) |
+| Lift freeze: Lambda Function | issue [#3229](https://github.com/hashicorp/terraform-provider-awscc/issues/3229) (frozen 2026-07-01: `DurableConfig/KMSKeyArn` collides with `KmsKeyArn`): open; `all_schemas.hcl` edit (`path_aware_attribute_names`), refreshed schema JSON (adds `AcceleratorConfig`, `RuntimeConfig`) + generated output; drop it once upstream refreshes the schema |
 | generic: match Cognito UserPool Schema entries by name, never remove them on update | issue [#1520](https://github.com/hashicorp/terraform-provider-awscc/issues/1520): open, our change is not filed upstream yet; open PR [#3417](https://github.com/hashicorp/terraform-provider-awscc/pull/3417) (unordered-list identity matching) does not reach this attribute; runtime only (`internal/generic/keyed_list_properties.go`, table keyed by CloudFormation type), no generated change |
 
 Upstream statuses checked 2026-12-08. Upstream removed the legacy generators
