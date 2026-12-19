@@ -9,11 +9,13 @@ import (
 	"context"
 
 	"github.com/hashicorp/terraform-plugin-framework-jsontypes/jsontypes"
+	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/listplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/mapplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/objectplanmodifier"
@@ -139,7 +141,7 @@ func stateMachineResource(ctx context.Context) (resource.Resource, error) {
 			Optional: true,
 			Computed: true,
 			Validators: []validator.String{ /*START VALIDATORS*/
-				stringvalidator.LengthBetween(1, 1048576),
+				stringvalidator.UTF8LengthBetween(1, 1048576),
 			}, /*END VALIDATORS*/
 			PlanModifiers: []planmodifier.String{ /*START PLAN MODIFIERS*/
 				stringplanmodifier.UseStateForUnknown(),
@@ -150,6 +152,7 @@ func stateMachineResource(ctx context.Context) (resource.Resource, error) {
 		//
 		//	{
 		//	  "additionalProperties": false,
+		//	  "description": "Each value is a string, a number or a boolean in CloudFormation and a string here: Terraform converts a number or boolean to its string form.",
 		//	  "patternProperties": {
 		//	    "": {
 		//	      "type": "string"
@@ -160,12 +163,88 @@ func stateMachineResource(ctx context.Context) (resource.Resource, error) {
 		"definition_substitutions": // Pattern: ""
 		schema.MapAttribute{        /*START ATTRIBUTE*/
 			ElementType: types.StringType,
+			Description: "Each value is a string, a number or a boolean in CloudFormation and a string here: Terraform converts a number or boolean to its string form.",
 			Optional:    true,
 			Computed:    true,
 			PlanModifiers: []planmodifier.Map{ /*START PLAN MODIFIERS*/
 				mapplanmodifier.UseStateForUnknown(),
 			}, /*END PLAN MODIFIERS*/
 			// DefinitionSubstitutions is a write-only property.
+		}, /*END ATTRIBUTE*/
+		// Property: EncryptionConfiguration
+		// CloudFormation resource type schema:
+		//
+		//	{
+		//	  "additionalProperties": false,
+		//	  "properties": {
+		//	    "KmsDataKeyReusePeriodSeconds": {
+		//	      "maximum": 900,
+		//	      "minimum": 60,
+		//	      "type": "integer"
+		//	    },
+		//	    "KmsKeyId": {
+		//	      "maxLength": 2048,
+		//	      "minLength": 1,
+		//	      "type": "string"
+		//	    },
+		//	    "Type": {
+		//	      "enum": [
+		//	        "CUSTOMER_MANAGED_KMS_KEY",
+		//	        "AWS_OWNED_KEY"
+		//	      ],
+		//	      "type": "string"
+		//	    }
+		//	  },
+		//	  "required": [
+		//	    "Type"
+		//	  ],
+		//	  "type": "object"
+		//	}
+		"encryption_configuration": schema.SingleNestedAttribute{ /*START ATTRIBUTE*/
+			Attributes: map[string]schema.Attribute{ /*START SCHEMA*/
+				// Property: KmsDataKeyReusePeriodSeconds
+				"kms_data_key_reuse_period_seconds": schema.Int64Attribute{ /*START ATTRIBUTE*/
+					Optional: true,
+					Computed: true,
+					Validators: []validator.Int64{ /*START VALIDATORS*/
+						int64validator.Between(60, 900),
+					}, /*END VALIDATORS*/
+					PlanModifiers: []planmodifier.Int64{ /*START PLAN MODIFIERS*/
+						int64planmodifier.UseStateForUnknown(),
+					}, /*END PLAN MODIFIERS*/
+				}, /*END ATTRIBUTE*/
+				// Property: KmsKeyId
+				"kms_key_id": schema.StringAttribute{ /*START ATTRIBUTE*/
+					Optional: true,
+					Computed: true,
+					Validators: []validator.String{ /*START VALIDATORS*/
+						stringvalidator.UTF8LengthBetween(1, 2048),
+					}, /*END VALIDATORS*/
+					PlanModifiers: []planmodifier.String{ /*START PLAN MODIFIERS*/
+						stringplanmodifier.UseStateForUnknown(),
+					}, /*END PLAN MODIFIERS*/
+				}, /*END ATTRIBUTE*/
+				// Property: Type
+				"type": schema.StringAttribute{ /*START ATTRIBUTE*/
+					Optional: true,
+					Computed: true,
+					Validators: []validator.String{ /*START VALIDATORS*/
+						stringvalidator.OneOf(
+							"CUSTOMER_MANAGED_KMS_KEY",
+							"AWS_OWNED_KEY",
+						),
+						fwvalidators.NotNullString(),
+					}, /*END VALIDATORS*/
+					PlanModifiers: []planmodifier.String{ /*START PLAN MODIFIERS*/
+						stringplanmodifier.UseStateForUnknown(),
+					}, /*END PLAN MODIFIERS*/
+				}, /*END ATTRIBUTE*/
+			}, /*END SCHEMA*/
+			Optional: true,
+			Computed: true,
+			PlanModifiers: []planmodifier.Object{ /*START PLAN MODIFIERS*/
+				objectplanmodifier.UseStateForUnknown(),
+			}, /*END PLAN MODIFIERS*/
 		}, /*END ATTRIBUTE*/
 		// Property: LoggingConfiguration
 		// CloudFormation resource type schema:
@@ -224,7 +303,7 @@ func stateMachineResource(ctx context.Context) (resource.Resource, error) {
 										Optional: true,
 										Computed: true,
 										Validators: []validator.String{ /*START VALIDATORS*/
-											stringvalidator.LengthBetween(1, 256),
+											stringvalidator.UTF8LengthBetween(1, 256),
 										}, /*END VALIDATORS*/
 										PlanModifiers: []planmodifier.String{ /*START PLAN MODIFIERS*/
 											stringplanmodifier.UseStateForUnknown(),
@@ -305,7 +384,7 @@ func stateMachineResource(ctx context.Context) (resource.Resource, error) {
 		"role_arn": schema.StringAttribute{ /*START ATTRIBUTE*/
 			Required: true,
 			Validators: []validator.String{ /*START VALIDATORS*/
-				stringvalidator.LengthBetween(1, 256),
+				stringvalidator.UTF8LengthBetween(1, 256),
 			}, /*END VALIDATORS*/
 		}, /*END ATTRIBUTE*/
 		// Property: StateMachineName
@@ -320,11 +399,25 @@ func stateMachineResource(ctx context.Context) (resource.Resource, error) {
 			Optional: true,
 			Computed: true,
 			Validators: []validator.String{ /*START VALIDATORS*/
-				stringvalidator.LengthBetween(1, 80),
+				stringvalidator.UTF8LengthBetween(1, 80),
 			}, /*END VALIDATORS*/
 			PlanModifiers: []planmodifier.String{ /*START PLAN MODIFIERS*/
 				stringplanmodifier.UseStateForUnknown(),
 				stringplanmodifier.RequiresReplaceIfConfigured(),
+			}, /*END PLAN MODIFIERS*/
+		}, /*END ATTRIBUTE*/
+		// Property: StateMachineRevisionId
+		// CloudFormation resource type schema:
+		//
+		//	{
+		//	  "maxLength": 256,
+		//	  "minLength": 1,
+		//	  "type": "string"
+		//	}
+		"state_machine_revision_id": schema.StringAttribute{ /*START ATTRIBUTE*/
+			Computed: true,
+			PlanModifiers: []planmodifier.String{ /*START PLAN MODIFIERS*/
+				stringplanmodifier.UseStateForUnknown(),
 			}, /*END PLAN MODIFIERS*/
 		}, /*END ATTRIBUTE*/
 		// Property: StateMachineType
@@ -387,7 +480,7 @@ func stateMachineResource(ctx context.Context) (resource.Resource, error) {
 						Optional: true,
 						Computed: true,
 						Validators: []validator.String{ /*START VALIDATORS*/
-							stringvalidator.LengthBetween(1, 128),
+							stringvalidator.UTF8LengthBetween(1, 128),
 							fwvalidators.NotNullString(),
 						}, /*END VALIDATORS*/
 						PlanModifiers: []planmodifier.String{ /*START PLAN MODIFIERS*/
@@ -399,7 +492,7 @@ func stateMachineResource(ctx context.Context) (resource.Resource, error) {
 						Optional: true,
 						Computed: true,
 						Validators: []validator.String{ /*START VALIDATORS*/
-							stringvalidator.LengthBetween(1, 256),
+							stringvalidator.UTF8LengthBetween(1, 256),
 							fwvalidators.NotNullString(),
 						}, /*END VALIDATORS*/
 						PlanModifiers: []planmodifier.String{ /*START PLAN MODIFIERS*/
@@ -472,28 +565,33 @@ func stateMachineResource(ctx context.Context) (resource.Resource, error) {
 		})
 
 	opts = opts.WithAttributeNameMap(map[string]string{
-		"arn":                       "Arn",
-		"bucket":                    "Bucket",
-		"cloudwatch_logs_log_group": "CloudWatchLogsLogGroup",
-		"definition":                "Definition",
-		"definition_s3_location":    "DefinitionS3Location",
-		"definition_string":         "DefinitionString",
-		"definition_substitutions":  "DefinitionSubstitutions",
-		"destinations":              "Destinations",
-		"enabled":                   "Enabled",
-		"include_execution_data":    "IncludeExecutionData",
-		"key":                       "Key",
-		"level":                     "Level",
-		"log_group_arn":             "LogGroupArn",
-		"logging_configuration":     "LoggingConfiguration",
-		"name":                      "Name",
-		"role_arn":                  "RoleArn",
-		"state_machine_name":        "StateMachineName",
-		"state_machine_type":        "StateMachineType",
-		"tags":                      "Tags",
-		"tracing_configuration":     "TracingConfiguration",
-		"value":                     "Value",
-		"version":                   "Version",
+		"arn":                               "Arn",
+		"bucket":                            "Bucket",
+		"cloudwatch_logs_log_group":         "CloudWatchLogsLogGroup",
+		"definition":                        "Definition",
+		"definition_s3_location":            "DefinitionS3Location",
+		"definition_string":                 "DefinitionString",
+		"definition_substitutions":          "DefinitionSubstitutions",
+		"destinations":                      "Destinations",
+		"enabled":                           "Enabled",
+		"encryption_configuration":          "EncryptionConfiguration",
+		"include_execution_data":            "IncludeExecutionData",
+		"key":                               "Key",
+		"kms_data_key_reuse_period_seconds": "KmsDataKeyReusePeriodSeconds",
+		"kms_key_id":                        "KmsKeyId",
+		"level":                             "Level",
+		"log_group_arn":                     "LogGroupArn",
+		"logging_configuration":             "LoggingConfiguration",
+		"name":                              "Name",
+		"role_arn":                          "RoleArn",
+		"state_machine_name":                "StateMachineName",
+		"state_machine_revision_id":         "StateMachineRevisionId",
+		"state_machine_type":                "StateMachineType",
+		"tags":                              "Tags",
+		"tracing_configuration":             "TracingConfiguration",
+		"type":                              "Type",
+		"value":                             "Value",
+		"version":                           "Version",
 	})
 
 	opts = opts.WithWriteOnlyPropertyPaths([]string{

@@ -100,6 +100,7 @@ func stateMachineDataSource(ctx context.Context) (datasource.DataSource, error) 
 		//
 		//	{
 		//	  "additionalProperties": false,
+		//	  "description": "Each value is a string, a number or a boolean in CloudFormation and a string here: Terraform converts a number or boolean to its string form.",
 		//	  "patternProperties": {
 		//	    "": {
 		//	      "type": "string"
@@ -110,7 +111,54 @@ func stateMachineDataSource(ctx context.Context) (datasource.DataSource, error) 
 		"definition_substitutions": // Pattern: ""
 		schema.MapAttribute{        /*START ATTRIBUTE*/
 			ElementType: types.StringType,
+			Description: "Each value is a string, a number or a boolean in CloudFormation and a string here: Terraform converts a number or boolean to its string form.",
 			Computed:    true,
+		}, /*END ATTRIBUTE*/
+		// Property: EncryptionConfiguration
+		// CloudFormation resource type schema:
+		//
+		//	{
+		//	  "additionalProperties": false,
+		//	  "properties": {
+		//	    "KmsDataKeyReusePeriodSeconds": {
+		//	      "maximum": 900,
+		//	      "minimum": 60,
+		//	      "type": "integer"
+		//	    },
+		//	    "KmsKeyId": {
+		//	      "maxLength": 2048,
+		//	      "minLength": 1,
+		//	      "type": "string"
+		//	    },
+		//	    "Type": {
+		//	      "enum": [
+		//	        "CUSTOMER_MANAGED_KMS_KEY",
+		//	        "AWS_OWNED_KEY"
+		//	      ],
+		//	      "type": "string"
+		//	    }
+		//	  },
+		//	  "required": [
+		//	    "Type"
+		//	  ],
+		//	  "type": "object"
+		//	}
+		"encryption_configuration": schema.SingleNestedAttribute{ /*START ATTRIBUTE*/
+			Attributes: map[string]schema.Attribute{ /*START SCHEMA*/
+				// Property: KmsDataKeyReusePeriodSeconds
+				"kms_data_key_reuse_period_seconds": schema.Int64Attribute{ /*START ATTRIBUTE*/
+					Computed: true,
+				}, /*END ATTRIBUTE*/
+				// Property: KmsKeyId
+				"kms_key_id": schema.StringAttribute{ /*START ATTRIBUTE*/
+					Computed: true,
+				}, /*END ATTRIBUTE*/
+				// Property: Type
+				"type": schema.StringAttribute{ /*START ATTRIBUTE*/
+					Computed: true,
+				}, /*END ATTRIBUTE*/
+			}, /*END SCHEMA*/
+			Computed: true,
 		}, /*END ATTRIBUTE*/
 		// Property: LoggingConfiguration
 		// CloudFormation resource type schema:
@@ -219,6 +267,17 @@ func stateMachineDataSource(ctx context.Context) (datasource.DataSource, error) 
 		"state_machine_name": schema.StringAttribute{ /*START ATTRIBUTE*/
 			Computed: true,
 		}, /*END ATTRIBUTE*/
+		// Property: StateMachineRevisionId
+		// CloudFormation resource type schema:
+		//
+		//	{
+		//	  "maxLength": 256,
+		//	  "minLength": 1,
+		//	  "type": "string"
+		//	}
+		"state_machine_revision_id": schema.StringAttribute{ /*START ATTRIBUTE*/
+			Computed: true,
+		}, /*END ATTRIBUTE*/
 		// Property: StateMachineType
 		// CloudFormation resource type schema:
 		//
@@ -313,28 +372,33 @@ func stateMachineDataSource(ctx context.Context) (datasource.DataSource, error) 
 	opts = opts.WithCloudFormationTypeName("AWS::StepFunctions::StateMachine").WithTerraformTypeName("awscc_stepfunctions_state_machine")
 	opts = opts.WithTerraformSchema(schema)
 	opts = opts.WithAttributeNameMap(map[string]string{
-		"arn":                       "Arn",
-		"bucket":                    "Bucket",
-		"cloudwatch_logs_log_group": "CloudWatchLogsLogGroup",
-		"definition":                "Definition",
-		"definition_s3_location":    "DefinitionS3Location",
-		"definition_string":         "DefinitionString",
-		"definition_substitutions":  "DefinitionSubstitutions",
-		"destinations":              "Destinations",
-		"enabled":                   "Enabled",
-		"include_execution_data":    "IncludeExecutionData",
-		"key":                       "Key",
-		"level":                     "Level",
-		"log_group_arn":             "LogGroupArn",
-		"logging_configuration":     "LoggingConfiguration",
-		"name":                      "Name",
-		"role_arn":                  "RoleArn",
-		"state_machine_name":        "StateMachineName",
-		"state_machine_type":        "StateMachineType",
-		"tags":                      "Tags",
-		"tracing_configuration":     "TracingConfiguration",
-		"value":                     "Value",
-		"version":                   "Version",
+		"arn":                               "Arn",
+		"bucket":                            "Bucket",
+		"cloudwatch_logs_log_group":         "CloudWatchLogsLogGroup",
+		"definition":                        "Definition",
+		"definition_s3_location":            "DefinitionS3Location",
+		"definition_string":                 "DefinitionString",
+		"definition_substitutions":          "DefinitionSubstitutions",
+		"destinations":                      "Destinations",
+		"enabled":                           "Enabled",
+		"encryption_configuration":          "EncryptionConfiguration",
+		"include_execution_data":            "IncludeExecutionData",
+		"key":                               "Key",
+		"kms_data_key_reuse_period_seconds": "KmsDataKeyReusePeriodSeconds",
+		"kms_key_id":                        "KmsKeyId",
+		"level":                             "Level",
+		"log_group_arn":                     "LogGroupArn",
+		"logging_configuration":             "LoggingConfiguration",
+		"name":                              "Name",
+		"role_arn":                          "RoleArn",
+		"state_machine_name":                "StateMachineName",
+		"state_machine_revision_id":         "StateMachineRevisionId",
+		"state_machine_type":                "StateMachineType",
+		"tags":                              "Tags",
+		"tracing_configuration":             "TracingConfiguration",
+		"type":                              "Type",
+		"value":                             "Value",
+		"version":                           "Version",
 	})
 
 	v, err := generic.NewSingularDataSource(ctx, opts...)
