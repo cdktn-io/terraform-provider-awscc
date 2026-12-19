@@ -14,6 +14,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework-jsontypes/jsontypes"
 	"github.com/hashicorp/terraform-plugin-framework-timetypes/timetypes"
+	rschema "github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 	ccdiag "github.com/hashicorp/terraform-provider-awscc/internal/errs/diag"
@@ -143,6 +144,10 @@ func (t toCloudControl) rawFromValue(ctx context.Context, schema typeAtTerraform
 			vs = append(vs, v)
 		}
 		if len(vs) == 0 {
+			// CloudFormation rejects a left-out required array, and accepts [] unless it sets minItems.
+			if len(vals) == 0 && (typ.Is(tftypes.List{}) || typ.Is(tftypes.Set{})) && requiredAtTerraformPath(ctx, schema, path) {
+				return vs, nil
+			}
 			return nil, nil
 		}
 		return vs, nil
@@ -514,7 +519,7 @@ func (t toTerraform) valueFromRaw(ctx context.Context, schema typeAtTerraformPat
 	//
 	case []any:
 		if len(v) == 0 {
-			return tftypes.NewValue(typ, nil), nil
+			return nullOrRequiredEmpty(ctx, schema, path, typ), nil
 		}
 
 		if typ.Is(tftypes.String) {
@@ -621,7 +626,7 @@ func (t toTerraform) valueFromRaw(ctx context.Context, schema typeAtTerraformPat
 			// Set any missing attributes to Null.
 			for k, t := range typ.(tftypes.Object).AttributeTypes {
 				if _, ok := vals[k]; !ok {
-					vals[k] = tftypes.NewValue(t, nil)
+					vals[k] = nullOrRequiredEmpty(ctx, schema, path.WithAttributeName(k), t)
 				}
 			}
 		}
@@ -630,4 +635,30 @@ func (t toTerraform) valueFromRaw(ctx context.Context, schema typeAtTerraformPat
 	default:
 		return tftypes.Value{}, fmt.Errorf("unsupported raw type: %T", v)
 	}
+}
+
+// nullOrRequiredEmpty is the value of a list or set that Cloud Control returned
+// empty or left out: [] if it is Required, as that is what rawFromValue sent, else null.
+func nullOrRequiredEmpty(ctx context.Context, schema typeAtTerraformPather, path *tftypes.AttributePath, typ tftypes.Type) tftypes.Value {
+	if (typ.Is(tftypes.List{}) || typ.Is(tftypes.Set{})) && requiredAtTerraformPath(ctx, schema, path) {
+		return tftypes.NewValue(typ, []tftypes.Value{})
+	}
+	return tftypes.NewValue(typ, nil)
+}
+
+// requiredAtTerraformPath reports whether the attribute at path is Required in a resource schema.
+// The framework's attribute interface is internal, so the concrete schema type is asserted;
+// data source schemas have no Required collections.
+func requiredAtTerraformPath(ctx context.Context, schema typeAtTerraformPather, path *tftypes.AttributePath) bool {
+	var s rschema.Schema
+	switch v := schema.(type) {
+	case rschema.Schema:
+		s = v
+	case *rschema.Schema:
+		s = *v
+	default:
+		return false
+	}
+	attr, err := s.AttributeAtTerraformPath(ctx, path)
+	return err == nil && attr.IsRequired()
 }
