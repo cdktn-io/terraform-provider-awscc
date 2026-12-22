@@ -29,8 +29,9 @@ const stateMachineARN = "arn:aws:states:us-east-1:111122223333:stateMachine:m"
 
 // stateMachineAPI is a Cloud Control API that returns model on reads and records update patches.
 type stateMachineAPI struct {
-	model map[string]any
-	patch []map[string]any
+	model   map[string]any
+	patch   []map[string]any
+	updates int
 }
 
 func (a *stateMachineAPI) Do(request *http.Request) (*http.Response, error) {
@@ -50,6 +51,7 @@ func (a *stateMachineAPI) Do(request *http.Request) (*http.Response, error) {
 		}
 		output = map[string]any{"ResourceDescription": map[string]any{"Identifier": stateMachineARN, "Properties": string(properties)}}
 	} else if input.PatchDocument != "" {
+		a.updates++
 		if err := json.Unmarshal([]byte(input.PatchDocument), &a.patch); err != nil {
 			return nil, err
 		}
@@ -83,7 +85,7 @@ func (a *stateMachineAPI) Region(context.Context) string                      { 
 func (a *stateMachineAPI) RegisterLogger(ctx context.Context) context.Context { return ctx }
 func (a *stateMachineAPI) RoleARN(context.Context) string                     { return "" }
 
-// stateMachine drives the generated awscc_stepfunctions_state_machine resource against an API.
+// stateMachine drives a generated resource, awscc_stepfunctions_state_machine by default, against an API.
 type stateMachine struct {
 	t        *testing.T
 	api      *stateMachineAPI
@@ -94,9 +96,14 @@ type stateMachine struct {
 
 func newStateMachine(t *testing.T, model map[string]any) *stateMachine {
 	t.Helper()
+	return newTestResource(t, "awscc_stepfunctions_state_machine", model)
+}
+
+func newTestResource(t *testing.T, name string, model map[string]any) *stateMachine {
+	t.Helper()
 	ctx := context.Background()
 
-	r, err := registry.ResourceFactories()["awscc_stepfunctions_state_machine"](ctx)
+	r, err := registry.ResourceFactories()[name](ctx)
 	if err != nil {
 		t.Fatal(err)
 	}

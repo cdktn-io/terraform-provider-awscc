@@ -894,6 +894,11 @@
         "identifier": ["ConfigId"]
     },
     {
+        "resource": "awscc_bedrock_flow",
+        "generateListResource": true,
+        "identifier": ["Arn"]
+    },
+    {
         "resource": "awscc_bedrock_flow_alias",
         "identifier": ["Arn","FlowArn"]
     },

@@ -999,14 +999,9 @@ resource_schema "aws_bedrock_enforced_guardrail_configuration" {
 resource_schema "aws_bedrock_flow" {
   cloudformation_type_name = "AWS::Bedrock::Flow"
 
-  # Suppression Reason: DefinitionSubstitutions is of unsupported type: key-value map of .
-  # https://github.com/hashicorp/terraform-provider-awscc/issues/1907
-  suppress_resource_generation             = true
-  suppress_singular_data_source_generation = true
-  suppress_plural_data_source_generation   = true
-  suppression_reason_resource              = "generation_failed: probe timed out after 30s (possible runaway/recursive schema)"
-  suppression_reason_singular_data_source  = "generation_failed: probe timed out after 30s (possible runaway/recursive schema)"
-  suppression_reason_plural_data_source    = "manual: lift candidate; generates and compiles cleanly as of 2026-09-09 (bigdiffer -heal); suppression retained pending a batched lift"
+  # FlowDefinition is recursive (a Loop node holds a FlowDefinition): definition is a JSON string.
+  # Ref: https://github.com/hashicorp/terraform-provider-awscc/issues/1907
+  recursive_definitions_as_json = true
 }
 
 resource_schema "aws_bedrock_flow_alias" {
