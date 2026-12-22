@@ -1,0 +1,51 @@
+// Copyright IBM Corp. 2021, 2026
+// SPDX-License-Identifier: MPL-2.0
+
+package cloudcontrol
+
+import (
+	"context"
+	"fmt"
+	"time"
+
+	"github.com/aws/aws-sdk-go-v2/aws"
+	"github.com/aws/aws-sdk-go-v2/service/cloudcontrol"
+	"github.com/hashicorp/terraform-plugin-log/tflog"
+	"github.com/hashicorp/terraform-provider-awscc/internal/tfresource"
+)
+
+// UpdateResource applies a JSON Patch document to a resource and waits for the update to complete.
+func UpdateResource(ctx context.Context, conn *cloudcontrol.Client, roleARN, typeName, id, patchDocument string, maxWaitTime time.Duration) error {
+	tflog.Debug(ctx, "UpdateResource", map[string]any{
+		"cfTypeName":    typeName,
+		"id":            id,
+		"patchDocument": patchDocument,
+	})
+
+	input := &cloudcontrol.UpdateResourceInput{
+		ClientToken:   aws.String(tfresource.UniqueId()),
+		Identifier:    aws.String(id),
+		PatchDocument: aws.String(patchDocument),
+		TypeName:      aws.String(typeName),
+	}
+
+	if roleARN != "" {
+		input.RoleArn = aws.String(roleARN)
+	}
+
+	output, err := conn.UpdateResource(ctx, input)
+
+	if err != nil {
+		return err
+	}
+
+	if output == nil || output.ProgressEvent == nil {
+		return fmt.Errorf("empty result")
+	}
+
+	waiter := cloudcontrol.NewResourceRequestSuccessWaiter(conn, func(o *cloudcontrol.ResourceRequestSuccessWaiterOptions) {
+		o.Retryable = RetryGetResourceRequestStatus(nil)
+	})
+
+	return waiter.Wait(ctx, &cloudcontrol.GetResourceRequestStatusInput{RequestToken: output.ProgressEvent.RequestToken}, maxWaitTime)
+}
