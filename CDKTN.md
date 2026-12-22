@@ -48,6 +48,9 @@ and destroy, on Terraform 1.17.0 and OpenTofu 1.13.2. The v1.112.0 schema refres
 `AWS::BedrockAgentCore::GatewayTarget` unchanged.
 
 Distribution-only commits (never upstreamed): CI/release automation, registry address, this file.
+They also include the guides in `templates/guides/` other than `using-aws-with-awscc-provider`. The guides
+name provider versions and carried fixes: on an upstream bump, or when a fix is released or dropped,
+check `failed-updates-and-creates`, `values-that-read-back-differently` and `auto-scaling-groups`.
 Upstream's internal automation (`.release/`, `.teamcity/`, `META.d/`, its workflows) is deleted here.
 
 Generated files (`internal/aws/**/*_gen.go`, `docs/`, `examples/**/import-by-*`,
