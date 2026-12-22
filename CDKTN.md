@@ -38,7 +38,11 @@ upstream bump is a rebase. Current upstream base: **v1.112.0**.
 | generic: send empty required lists and keep them on read | not filed upstream yet (found live on `awscc_ecs_cluster_capacity_provider_associations`, `default_capacity_provider_strategy = []`); runtime only (`internal/generic/translate.go`): a Required list or set goes out as `[]` and reads back as `[]`, optional ones are still left out and read as null; no generated change; verified live 2026-12-19 (Terraform 1.17.0 and OpenTofu 1.13.2): create with `[]`, empty second plan, `[]` to non-empty and back with empty plans, import and destroy; released 1.112.1 fails create and update with `required key [DefaultCapacityProviderStrategy] not found` |
 | generator: generate maps of string, integer or boolean values as maps of strings | issue [#1530](https://github.com/hashicorp/terraform-provider-awscc/issues/1530) (StepFunctions StateMachine `DefinitionSubstitutions`, frozen since 2022-02-17), also [#1907](https://github.com/hashicorp/terraform-provider-awscc/issues/1907) (Bedrock Flow, still suppressed as recursive): open, not filed upstream yet; bigdiffer only, every row, no generated change on its own |
 | runtime: read a number or boolean into a string attribute as its string form | goes upstream with the generator commit above; before it, such a read panicked in `tftypes.NewValue`; no generated change |
-| Lift freeze: StepFunctions StateMachine | issue [#1530](https://github.com/hashicorp/terraform-provider-awscc/issues/1530): open; `all_schemas.hcl` edit, refreshed schema JSON (adds `EncryptionConfiguration`, `StateMachineRevisionId`) + generated output; `definition_substitutions` stays a map of string; schema identical to the live us-east-1 registry after `Sanitize`; verified live 2026-12-19 on Terraform 1.17.0 only: create with a customer-managed KMS key, execution, in-place update, import and data source work. Known limit: with `definition_substitutions` set, `definition_string` reads back with the values filled in, so every plan shows an update (not fixed) |
+| Lift freeze: StepFunctions StateMachine | issue [#1530](https://github.com/hashicorp/terraform-provider-awscc/issues/1530): open; `all_schemas.hcl` edit, refreshed schema JSON (adds `EncryptionConfiguration`, `StateMachineRevisionId`) + generated output; `definition_substitutions` stays a map of string; schema identical to the live us-east-1 registry after `Sanitize`; verified live 2026-12-22 with the StateMachine commits below, on Terraform 1.17.0 and OpenTofu 1.13.2: create with a customer-managed KMS key, executions, tag, tracing and encryption updates, state machine version, import and destroy; behaviour in "Known limits of lifted resources" |
+| generic: plan the StateMachine revision id as unknown in every update | not filed upstream yet; runtime only (`internal/generic/revision_properties.go`, table keyed by CloudFormation type), no generated change |
+| generic: leave out the KMS members when a StateMachine switches to the AWS owned key | not filed upstream yet; runtime only (`internal/generic/excluded_members.go`, table keyed by CloudFormation type), no generated change |
+| generator: accept only bare scalar unions as maps of strings and describe their actual types | goes upstream with the generator commit above; changes one description in the StateMachine resource and data source |
+| runtime: say that integers beyond 2^53 lose precision when read into a string | comment only; goes upstream with the runtime commit above |
 
 Upstream statuses checked 2026-12-08. Upstream removed the legacy generators
 (`internal/provider/generators/`, [#3438](https://github.com/hashicorp/terraform-provider-awscc/pull/3438),
@@ -75,6 +79,23 @@ generator and `internal/provider/all_schemas.hcl`; regenerate with bigdiffer (of
   - After an import, or after reordering `schema`, the plan shows one in-place update of `schema`
     that sends nothing to AWS.
   - The `dev:` prefix of developer-only attributes follows the AWS documentation; not tried live.
+- `awscc_stepfunctions_state_machine` (verified live on 2026-12-22, Terraform 1.17.0 and OpenTofu
+  1.13.2, unless noted):
+  - Not fixed: with `definition_substitutions`, AWS returns `definition_string` with the `${name}`
+    placeholders filled in, so every plan shows an update, also before the freeze was lifted. As each
+    update makes a new revision, a dependent state machine version is replaced in every run. With
+    `-refresh=false`, a run that changes only a substitution does not change the definition (these
+    two seen on a fake Cloud Control server only). Fill in the values in Terraform instead, for
+    example with `templatefile`, and leave `definition_substitutions` out.
+  - `state_machine_revision_id` is planned as unknown in every update, because AWS makes a new
+    revision in every Cloud Control update, even one that changes only a tag. So every update,
+    a tag-only one included, replaces an `awscc_stepfunctions_state_machine_version` that refers to
+    it, in the same run; the next plan is empty. A plan without changes keeps the id.
+  - `encryption_configuration = { type = "AWS_OWNED_KEY" }` after a customer-managed key removes the
+    key id and reuse period from the request, as AWS rejects them with that type.
+  - Removing the whole `encryption_configuration` block changes nothing, as for every optional
+    attribute that AWS also reports (fake Cloud Control server only). To go back to the AWS owned key,
+    set the type.
 
 ## Registry address and naming
 
