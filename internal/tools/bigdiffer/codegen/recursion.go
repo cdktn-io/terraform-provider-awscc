@@ -163,25 +163,28 @@ func cutRecursive(schema any, recursive map[string]bool, pristine any) string {
 const jsonShapeCommentPrefix = "awscc:json-shape "
 
 // jsonShape mirrors generic.JSONShape: the members of the JSON document that
-// may be left out because leaving them out equals an empty array or map.
+// may be left out because leaving them out equals an empty array or map, or
+// the default that the schema declares.
 type jsonShape struct {
 	Root  jsonShapeMember                       `json:"root"`
 	Nodes map[string]map[string]jsonShapeMember `json:"nodes"`
 }
 
 type jsonShapeMember struct {
-	Empty string `json:"empty,omitempty"`
-	Node  string `json:"node,omitempty"`
+	Empty   string `json:"empty,omitempty"`
+	Default any    `json:"default,omitzero"`
+	Node    string `json:"node,omitempty"`
 }
 
 // jsonShapeOf derives, from the CloudFormation schema of a property rendered as
 // JSON, which object members a user may leave out because leaving them out
 // means the same as writing them empty: every member that an object schema
 // declares as an array ("[]") or as a key-value map (patternProperties, "{}"),
-// at any depth reachable through members, array items and map values. Members
-// of any other type (strings, single objects, references to one object) have
-// no empty form and are always compared as written. It returns the shape as
-// JSON text, or "" if no such member exists.
+// and every string, number or boolean member with a declared default, at any
+// depth reachable through members, oneOf and anyOf branches, array items and map
+// values. All other members, and the members of a oneOf or anyOf branch itself
+// (their presence selects the branch), are compared as written. It returns the
+// shape as JSON text, or "" if no such member exists.
 func jsonShapeOf(doc any, schema map[string]any) string {
 	b := jsonShapeBuilder{doc: doc, nodes: make(map[string]map[string]jsonShapeMember)}
 	root := b.member(schema, "")
@@ -195,7 +198,7 @@ func jsonShapeOf(doc any, schema map[string]any) string {
 				continue
 			}
 			for _, m := range members {
-				if m.Empty != "" || useful[m.Node] {
+				if m.Empty != "" || m.Default != nil || useful[m.Node] {
 					useful[name], changed = true, true
 					break
 				}
@@ -269,6 +272,7 @@ func (b jsonShapeBuilder) member(schema any, inline string) jsonShapeMember {
 		name = inline
 	}
 	_, hasProperties := resolved["properties"].(map[string]any)
+	hasProperties = hasProperties || len(b.branches(resolved)) > 0
 	patterns, hasPatterns := resolved["patternProperties"].(map[string]any)
 	switch {
 	case hasProperties:
@@ -287,6 +291,10 @@ func (b jsonShapeBuilder) member(schema any, inline string) jsonShapeMember {
 			node = n
 		}
 		return jsonShapeMember{Empty: "{}", Node: node}
+	}
+	switch value := resolved["default"].(type) {
+	case string, float64, bool:
+		return jsonShapeMember{Default: value}
 	}
 	return jsonShapeMember{}
 }
@@ -314,7 +322,34 @@ func (b jsonShapeBuilder) node(schema map[string]any, name string) string {
 			members[property] = m
 		}
 	}
+	for _, branch := range b.branches(schema) {
+		for _, property := range sortedKeys(branch) {
+			if _, ok := properties[property]; ok {
+				continue
+			}
+			// Only what is below the member: left out, it selects another branch.
+			if m := b.member(branch[property], name+"/"+property); m.Empty == "" && m.Node != "" {
+				members[property] = jsonShapeMember{Node: m.Node}
+			}
+		}
+	}
 	return name
+}
+
+// branches returns the members that each oneOf and anyOf branch of an object
+// schema declares, for the branches that declare any.
+func (b jsonShapeBuilder) branches(schema map[string]any) []map[string]any {
+	var branches []map[string]any
+	for _, keyword := range []string{"oneOf", "anyOf"} {
+		alternatives, _ := schema[keyword].([]any)
+		for _, alternative := range alternatives {
+			resolved, _ := b.resolve(alternative)
+			if properties, ok := resolved["properties"].(map[string]any); ok {
+				branches = append(branches, properties)
+			}
+		}
+	}
+	return branches
 }
 
 func sortedKeys(m map[string]any) []string {

@@ -235,7 +235,14 @@ func TestJSONShapeOf(t *testing.T) {
 	const doc = `{"definitions": {
 		"Rec":    {"type": "object", "properties": {"Tags": {"type": "array", "items": {"type": "string"}}, "Next": {"$ref": "#/definitions/Rec"}, "Grid": {"type": "array", "items": {"type": "array", "items": {"$ref": "#/definitions/Rec"}}}, "Inline": {"type": "object", "properties": {"Codes": {"type": "array"}}}, "Mixed": {"type": "object", "patternProperties": {"^a": {"$ref": "#/definitions/Rec"}, "^b": {"$ref": "#/definitions/Plain"}}}}},
 		"Plain":  {"type": "object", "properties": {"Name": {"type": "string"}, "Self": {"$ref": "#/definitions/Plain"}}},
-		"Alias":  {"$ref": "#/definitions/Alias"}
+		"Alias":  {"$ref": "#/definitions/Alias"},
+		"Union":  {"type": "object", "properties": {"Codes": {"type": "array"}}, "oneOf": [
+			{"type": "object", "properties": {"Loop": {"$ref": "#/definitions/Union"}, "Codes": {"type": "string"}}},
+			{"type": "object", "properties": {"List": {"type": "array"}, "Max": {"type": "number", "default": 10}}},
+			{"required": ["Codes"]}
+		]},
+		"AnyOf":  {"anyOf": [{"$ref": "#/definitions/Plain"}, {"type": "object", "properties": {"Next": {"$ref": "#/definitions/Rec2"}}}]},
+		"Rec2":   {"type": "object", "properties": {"Next": {"$ref": "#/definitions/AnyOf"}, "Max": {"type": "number", "default": 10}, "On": {"type": "boolean", "default": false}, "Any": {"type": "object", "default": {}}}}
 	}}`
 	var pristine any
 	if err := json.Unmarshal([]byte(doc), &pristine); err != nil {
@@ -248,6 +255,10 @@ func TestJSONShapeOf(t *testing.T) {
 		{`{"type": "array", "items": {"$ref": "#/definitions/Plain"}}`, ``},
 		{`{"$ref": "#/definitions/Alias"}`, ``},
 		{`{"allOf": [{"$ref": "#/definitions/Rec"}]}`, ``},
+		// A branch's own members select the branch: only what is below them may be left out.
+		{`{"$ref": "#/definitions/Union"}`, `{"root":{"node":"Union"},"nodes":{"Union":{"Codes":{"empty":"[]"},"Loop":{"node":"Union"}}}}`},
+		// Declared scalar defaults, false included.
+		{`{"$ref": "#/definitions/AnyOf"}`, `{"root":{"node":"AnyOf"},"nodes":{"AnyOf":{"Next":{"node":"Rec2"}},"Rec2":{"Max":{"default":10},"Next":{"node":"AnyOf"},"On":{"default":false}}}}`},
 	} {
 		var schema map[string]any
 		if err := json.Unmarshal([]byte(tc.schema), &schema); err != nil {

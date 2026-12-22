@@ -726,8 +726,11 @@ engine.
   Services may fill in empty members on read (GatewayTarget adds
   `"Required": []` and `"Properties": {}` to every schema node), so the rewrite
   also derives a JSON shape from the cut definition: every member an object
-  schema declares as an array or a `patternProperties` map, reachable through
-  members, items and map values, equals its empty value when left out. It
+  schema declares as an array or a `patternProperties` map equals its empty
+  value when left out, and every string, number or boolean member with a
+  declared default equals that default. They are reachable through members,
+  `oneOf`/`anyOf` branches, items and map values; the members of a branch itself
+  are compared as written, because their presence selects the branch. It
   travels to the emitter in the cut object's `$comment`; the emitter then
   renders `generic.ShapedJSONType{Shape: ...}` (semantic equality with those
   defaults) plus `generic.UseStateForSemanticallyEqualJSON()` (no update after

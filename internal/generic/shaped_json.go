@@ -20,7 +20,7 @@ import (
 
 // JSONShape describes the JSON document held by a ShapedJSON attribute: which
 // object members may be left out because leaving them out means the same as an
-// empty array or object. The generator derives it from the CloudFormation
+// empty array or object, or as their declared default. The generator derives it from the CloudFormation
 // schema of a definition rendered as JSON (recursive_definitions_as_json) and
 // emits it as the JSON text of this struct.
 type JSONShape struct {
@@ -36,6 +36,9 @@ type JSONShapeMember struct {
 	// Empty is "[]" for an array and "{}" for a key-value map: a member that is
 	// left out equals that empty value. "" for any other member.
 	Empty string `json:"empty,omitempty"`
+	// Default is the string, number or boolean that a member equals when it is
+	// left out. nil for a member without a declared default.
+	Default any `json:"default,omitzero"`
 	// Node names the object schema of the elements (array), the values (map) or
 	// the member itself (Empty ""). "" when there is nothing below to describe.
 	Node string `json:"node,omitempty"`
@@ -56,7 +59,7 @@ func parseJSONShape(text string) (*JSONShape, error) {
 }
 
 // canonical fills in, in place, every left-out member that the shape says
-// equals an empty array or object, and returns the result. Members the shape
+// equals an empty array or object or a default, and returns the result. Members the shape
 // does not declare are left alone, so a real difference is never hidden.
 func (s *JSONShape) canonical(v any, m JSONShapeMember) any {
 	switch m.Empty {
@@ -96,13 +99,17 @@ func (s *JSONShape) canonicalNode(v any, name string) any {
 			object[member] = []any{}
 		case "{}":
 			object[member] = map[string]any{}
+		default:
+			if m.Default != nil {
+				object[member] = m.Default
+			}
 		}
 	}
 	return object
 }
 
 // shapedJSONEqual reports whether two JSON texts are equal once key order,
-// whitespace and the left-out empty members described by shape are ignored.
+// whitespace and the left-out members described by shape are ignored.
 func shapedJSONEqual(shape *JSONShape, a, b string) (bool, error) {
 	var va, vb any
 	if err := json.Unmarshal([]byte(a), &va); err != nil {
@@ -121,7 +128,8 @@ var (
 
 // ShapedJSONType is jsontypes.NormalizedType plus a JSONShape (as JSON text, so
 // the type stays comparable): its semantic equality also treats a left-out
-// array or map member as equal to an empty one wherever the shape declares it.
+// array or map member as equal to an empty one, and a left-out member as equal
+// to its default, wherever the shape declares it.
 // Cloud Control returns such members filled in (AWS::BedrockAgentCore::GatewayTarget
 // adds "Required": [] and "Properties": {} to every schema node), and without
 // this every refresh would show a diff the user can only avoid by writing them.

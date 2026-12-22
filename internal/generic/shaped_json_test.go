@@ -336,6 +336,7 @@ func TestShapedJSONShapeRoots(t *testing.T) {
 	t.Parallel()
 
 	node := `"nodes":{"D":{"Required":{"empty":"[]"}}}`
+	defaults := `"nodes":{"E":{"Max":{"default":10},"On":{"default":false}}}`
 	for _, tc := range []struct {
 		shape, a, b string
 		want        bool
@@ -344,6 +345,10 @@ func TestShapedJSONShapeRoots(t *testing.T) {
 		{`{"root":{"empty":"{}","node":"D"},` + node + `}`, `{"k":{}}`, `{"k":{"Required":[]}}`, true},
 		{`{"root":{"empty":"{}","node":"D"},` + node + `}`, `{"k":{}}`, `{"Required":[],"k":{}}`, false},
 		{`{"root":{}}`, `{}`, `{"Required":[]}`, false},
+		{`{"root":{"node":"E"},` + defaults + `}`, `{}`, `{"Max":10,"On":false}`, true},
+		{`{"root":{"node":"E"},` + defaults + `}`, `{"Max":10.0}`, `{}`, true},
+		{`{"root":{"node":"E"},` + defaults + `}`, `{}`, `{"Max":11}`, false},
+		{`{"root":{"node":"E"},` + defaults + `}`, `{}`, `{"On":true}`, false},
 	} {
 		got, err := shapedJSONEqual(mustParseJSONShape(t, tc.shape), tc.a, tc.b)
 		if err != nil {
