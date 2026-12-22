@@ -46,8 +46,10 @@ upstream bump is a rebase. Current upstream base: **v1.112.0**.
 | generic: keep the StateMachine definition template on read and send it with every update | not filed upstream yet; runtime only (`internal/generic/substituted_properties.go`, table keyed by CloudFormation type), no generated change |
 | generic: fill in placeholders inside substituted values as Step Functions does | not filed upstream yet; runtime only (`internal/generic/substituted_properties.go`, table keyed by CloudFormation type), no generated change |
 | generator: derive JSON shapes through oneOf and anyOf branches, with declared defaults | goes upstream with recursive_definitions_as_json; needed for `definition` of Bedrock Flow, where every node configuration is a `oneOf` branch; no generated change on its own (the GatewayTarget shapes stay the same) |
-| Lift suppression: Bedrock Flow | issue [#1907](https://github.com/hashicorp/terraform-provider-awscc/issues/1907): open; `all_schemas.hcl` edit (`recursive_definitions_as_json`) + generated output, relies on the scalar-union map commit above; schema identical to the public [awscdk-service-spec](https://github.com/cdklabs/awscdk-service-spec) mirror of 2026-12-16 after `Sanitize`; not tried live; behaviour in "Known limits of lifted resources" |
-| generic: send one form of a Bedrock Flow definition in an update | not filed upstream yet; runtime only (`internal/generic/alternative_properties.go`, table keyed by CloudFormation type), no generated change |
+| Lift suppression: Bedrock Flow | issue [#1907](https://github.com/hashicorp/terraform-provider-awscc/issues/1907): open; `all_schemas.hcl` edit (`recursive_definitions_as_json`) + generated output; relies on both scalar-union generator commits above (`generate maps of string, integer or boolean values ...` and `accept only bare scalar unions ...`), without the second one `bigdiffer-check` fails; schema identical to the public [awscdk-service-spec](https://github.com/cdklabs/awscdk-service-spec) mirror of 2026-12-16 after `Sanitize`; not tried live; behaviour in "Known limits of lifted resources" |
+| generic: send one form of a Bedrock Flow definition in an update | not filed upstream yet; runtime only (`internal/generic/alternative_properties.go`, table keyed by CloudFormation type), no generated change; builds on the StateMachine runtime commits above |
+| generic: plan the write-only forms of a Bedrock Flow definition as configured | not filed upstream yet; goes with the commit above; runtime only, no generated change |
+| docs: add examples to the Bedrock Flow page | goes upstream with the lift; `templates/` and `examples/` sources + generated page |
 
 Upstream statuses checked 2026-12-08. Upstream removed the legacy generators
 (`internal/provider/generators/`, [#3438](https://github.com/hashicorp/terraform-provider-awscc/pull/3438),
@@ -106,6 +108,9 @@ generator and `internal/provider/all_schemas.hcl`; regenerate with bigdiffer (of
   - Removing the whole `encryption_configuration` block changes nothing, as for every optional
     attribute that AWS also reports (fake Cloud Control server only). To go back to the AWS owned key,
     set the type.
+  - Dropping only `version` from `definition_s3_location` changes nothing, and dropping it together
+    with a new `key` sends the old version with that key (fake Cloud Control server only). Set the
+    `version` of the new object.
 - `awscc_bedrock_flow` (not tried live; checked on 2026-12-22 with a fake Cloud Control server,
   Terraform 1.17.0 and OpenTofu 1.13.2: create, updates, switches between the three forms of the
   definition, import and destroy, each followed by an empty plan):
@@ -114,18 +119,27 @@ generator and `internal/provider/all_schemas.hcl`; regenerate with bigdiffer (of
   - Key order, whitespace, left-out empty lists and a left-out `MaxIterations` of 10 (its declared
     default) make no difference, inside a Loop node too. Everything else does: node order, a node
     without its `Configuration` against one with an empty one, or a number that AWS rounds.
+  - Leave a member out instead of setting it to `null`: the provider sends the null, and every plan
+    shows a change if AWS returns an empty list or a default for it.
   - `definition_string`, `definition_s3_location` and `definition_substitutions` are write-only. AWS
     returns only `definition`, with the placeholders filled in, so a change made outside Terraform
     shows in the `definition` value but not as a planned change when one of them is configured.
   - Every update sends the configured write-only attributes again. AWS accepts one form of the
     definition per request ([cdkd#6819](https://github.com/go-to-k/cdkd/issues/6819), measured live
-    there), so the update removes `Definition` from the model, and the plan shows `definition` as
-    known after apply. Switching between the forms plans the one that is no longer set as null.
+    there for `DefinitionString`; `DefinitionS3Location` is inferred from the error message), so the
+    update removes `Definition` from the model, and the plan shows `definition` as known after apply.
+    Switching between the forms plans the one that is no longer set as null.
   - A new object behind an unchanged `definition_s3_location` is not seen: change `version` or `key`.
+    Dropping `version` sends the location without it, for the latest object.
   - Taking `definition_string` out of the configuration without a replacement sends nothing: the flow
     keeps its definition.
   - After an import, a configured `definition_string` or `definition_s3_location` shows one in-place
     update that sends it; a configured `definition` shows none.
+  - `status`, `validations` and `updated_at` keep their old values through an update; the next refresh
+    reads the new ones. So a postcondition on them can pass after an update that breaks the flow, and
+    `replace_triggered_by` on `updated_at` never fires: use the whole resource or `definition`.
+  - Removing `customer_encryption_key_arn` or `description` changes nothing. Going back to the AWS
+    owned key needs a replacement of the flow, for example with `-replace`.
 
 ## Registry address and naming
 
