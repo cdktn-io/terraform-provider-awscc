@@ -36,6 +36,7 @@ upstream bump is a rebase. Current upstream base: **v1.112.0**.
 | Lift freeze: Lambda Function | issue [#3229](https://github.com/hashicorp/terraform-provider-awscc/issues/3229) (frozen 2026-07-01: `DurableConfig/KMSKeyArn` collides with `KmsKeyArn`): open; `all_schemas.hcl` edit (`path_aware_attribute_names`), refreshed schema JSON (adds `AcceleratorConfig`, `RuntimeConfig`) + generated output; drop it once upstream refreshes the schema |
 | generic: match Cognito UserPool Schema entries by name, never remove them on update | issue [#1520](https://github.com/hashicorp/terraform-provider-awscc/issues/1520): open, our change is not filed upstream yet; open PR [#3417](https://github.com/hashicorp/terraform-provider-awscc/pull/3417) (unordered-list identity matching) does not reach this attribute; runtime only (`internal/generic/keyed_list_properties.go`, table keyed by CloudFormation type), no generated change |
 | generic: send empty required lists and keep them on read | not filed upstream yet (found live on `awscc_ecs_cluster_capacity_provider_associations`, `default_capacity_provider_strategy = []`); runtime only (`internal/generic/translate.go`): a Required list or set goes out as `[]` and reads back as `[]`, optional ones are still left out and read as null; no generated change |
+| generic: detach IAM managed policies before deleting them | not filed upstream yet; the defect is AWS's handler: Cloud Control passes `AWS::IAM::ManagedPolicy` delete only the identifier and it calls `DeletePolicy` without detaching (409 "Cannot delete a policy attached to entities"); runtime only (`internal/generic/detach_before_delete.go`, table keyed by CloudFormation type), no generated change; drop the entry once the handler detaches |
 
 Upstream statuses checked 2026-12-08. Upstream removed the legacy generators
 (`internal/provider/generators/`, [#3438](https://github.com/hashicorp/terraform-provider-awscc/pull/3438),
@@ -72,6 +73,24 @@ generator and `internal/provider/all_schemas.hcl`; regenerate with bigdiffer (of
   - After an import, or after reordering `schema`, the plan shows one in-place update of `schema`
     that sends nothing to AWS.
   - The `dev:` prefix of developer-only attributes follows the AWS documentation; not tried live.
+
+## Deleting `awscc_iam_managed_policy`
+
+Verified live on 2026-12-22 (Terraform 1.17.0 and OpenTofu 1.13.2): destroy, removal, and replacement
+in both orders, with a role, a user and a group attached. An attached policy is first detached with a
+Cloud Control update that empties `roles`, `users` and `groups`, then deleted.
+
+- Default replacement detaches the old policy before the new one exists: the role
+  was without the policy for 26 to 35 seconds (3 runs).
+  With `create_before_destroy` (and a new `managed_policy_name`) both are attached for a while
+  and there is no gap; the role needs a free slot in its managed-policy quota.
+- Everything the state lists is detached. After a refresh that includes attachments made outside
+  Terraform; the destroy plan shows them. CloudFormation fails the delete in that case instead.
+- An attachment the state does not list (`-refresh=false`, or made after the plan) fails the delete
+  with the entity named, and nothing is detached.
+- Deleting an attached policy also needs `cloudformation:UpdateResource`; the IAM calls seen in
+  CloudTrail are ones the read and delete handlers already list. Not tried with a restricted
+  principal. A policy whose state lists no attachment is deleted as before.
 
 ## Registry address and naming
 
