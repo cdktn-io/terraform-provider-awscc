@@ -236,6 +236,11 @@ func TestBedrockFlowSendsOneForm(t *testing.T) {
 			planned: attributes{definition: live, text: template, values: x}, want: attributes{definition: live},
 			patch: map[string]any{},
 		},
+		"string to nothing": {
+			prior:   attributes{definition: live, text: template, values: x},
+			planned: attributes{definition: live, text: template, values: x}, want: attributes{definition: live},
+			patch: map[string]any{},
+		},
 		"definition only": {
 			config: attributes{definition: live, description: "d"}, prior: attributes{definition: live},
 			planned: attributes{definition: live, description: "d"}, want: attributes{definition: live, description: "d"},
