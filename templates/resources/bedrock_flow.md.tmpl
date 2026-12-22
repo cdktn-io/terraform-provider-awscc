@@ -1,0 +1,55 @@
+---
+page_title: "{{.Name}} {{.Type}} - {{.ProviderName}}"
+subcategory: ""
+description: |-
+{{ .Description | plainmarkdown | trimspace | prefixlines "  " }}
+---
+
+# {{.Name}} ({{.Type}})
+
+{{ .Description | trimspace }}
+
+## Example Usage
+
+Set only one of `definition`, `definition_string` and `definition_s3_location`: the service rejects a request with more than one.
+
+### Definition as a JSON document
+
+`definition` is one JSON string, written with `jsonencode`. Its keys are the CloudFormation property names, such as `Nodes` and `Connections`. Leave a member out instead of setting it to `null`.
+
+{{ tffile (printf "examples/resources/%s/bedrock_flow.tf" .Name)}}
+
+### Definition string with substitutions
+
+In a Terraform string, write a placeholder as `$${name}`, so that Terraform does not interpolate it. In a file read with `file()`, write `${name}`.
+
+{{ tffile (printf "examples/resources/%s/bedrock_flow_definition_string.tf" .Name)}}
+
+{{ .SchemaMarkdown | trimspace }}
+{{- if or .HasImport .HasImportIDConfig .HasImportIdentityConfig }}
+
+## Import
+
+Import is supported using the following syntax:
+{{- end }}
+{{- if .HasImportIdentityConfig }}
+
+In Terraform v1.12.0 and later, the [`import` block](https://developer.hashicorp.com/terraform/language/import) can be used with the `identity` attribute, for example:
+
+{{tffile .ImportIdentityConfigFile }}
+
+{{ .IdentitySchemaMarkdown | trimspace }}
+{{- end }}
+{{- if .HasImportIDConfig }}
+
+In Terraform v1.5.0 and later, the [`import` block](https://developer.hashicorp.com/terraform/language/import) can be used with the `id` attribute, for example:
+
+{{tffile .ImportIDConfigFile }}
+{{- end }}
+{{- if .HasImport }}
+
+The [`terraform import` command](https://developer.hashicorp.com/terraform/cli/commands/import) can be used, for example:
+
+{{codefile "shell" .ImportFile }}
+
+{{- end }}
