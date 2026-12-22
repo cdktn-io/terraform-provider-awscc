@@ -257,3 +257,45 @@ func TestStateMachineUpdateUnknownRevision(t *testing.T) {
 		t.Errorf("unexpected patch (+wanted, -got): %s", diff)
 	}
 }
+
+// Switching to the AWS owned key removes the key id and reuse period that the plan would keep from
+// the prior state; values that are configured are left for the service to judge.
+func TestStateMachineAWSOwnedKey(t *testing.T) {
+	t.Parallel()
+
+	m := newStateMachine(t, map[string]any{"Arn": stateMachineARN, "StateMachineRevisionId": "rev2"})
+	typ := m.schema.Schema.Type().TerraformType(context.Background()).(tftypes.Object).AttributeTypes["encryption_configuration"]
+	value := func(keyType string, keyID, period, revision any) tftypes.Value {
+		return m.value(map[string]tftypes.Value{
+			"role_arn": tfString("r"), "state_machine_revision_id": tftypes.NewValue(tftypes.String, revision),
+			"encryption_configuration": tftypes.NewValue(typ, map[string]tftypes.Value{
+				"type": tfString(keyType), "kms_key_id": tftypes.NewValue(tftypes.String, keyID),
+				"kms_data_key_reuse_period_seconds": tftypes.NewValue(tftypes.Number, period),
+			}),
+		})
+	}
+	const owned, customer = "AWS_OWNED_KEY", "CUSTOMER_MANAGED_KMS_KEY"
+	unknown := tftypes.UnknownValue
+	prior := value(customer, "k", 300, "rev")
+
+	plan := m.plan(value(owned, nil, nil, nil), prior, value(owned, "k", 300, "rev"))
+	if want := value(owned, nil, nil, unknown); !plan.Raw.Equal(want) {
+		t.Errorf("got  %s\nwant %s", plan.Raw, want)
+	}
+	wantPatch := map[string]any{
+		"/EncryptionConfiguration/Type": owned, "/EncryptionConfiguration/KmsKeyId": nil, "/EncryptionConfiguration/KmsDataKeyReusePeriodSeconds": nil,
+	}
+	if diff := cmp.Diff(m.update(value(owned, nil, nil, nil), prior, plan.Raw), wantPatch); diff != "" {
+		t.Errorf("unexpected patch (+wanted, -got): %s", diff)
+	}
+
+	for name, test := range map[string]struct{ config, prior, planned, want tftypes.Value }{
+		"configured key":       {value(owned, "k2", nil, nil), prior, value(owned, "k2", 300, "rev"), value(owned, "k2", nil, unknown)},
+		"customer managed key": {value(customer, "k2", nil, nil), prior, value(customer, "k2", 300, "rev"), value(customer, "k2", 300, unknown)},
+		"no change":            {value(owned, nil, nil, nil), value(owned, nil, nil, "rev"), value(owned, nil, nil, "rev"), value(owned, nil, nil, "rev")},
+	} {
+		if got := m.plan(test.config, test.prior, test.planned); !got.Raw.Equal(test.want) {
+			t.Errorf("%s: got  %s\nwant %s", name, got.Raw, test.want)
+		}
+	}
+}

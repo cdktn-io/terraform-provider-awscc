@@ -964,6 +964,7 @@ var _ resource.ResourceWithModifyPlan = (*genericResource)(nil)
 // ModifyPlan applies the per-type plan rules; a type without any keeps its plan.
 func (r *genericResource) ModifyPlan(ctx context.Context, request resource.ModifyPlanRequest, response *resource.ModifyPlanResponse) {
 	r.planKeyedList(ctx, request, response)
+	r.planExcludedMembers(ctx, request, response)
 	r.planRevision(ctx, request, response)
 }
 
