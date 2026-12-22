@@ -178,14 +178,14 @@ func TestBedrockFlowSendsOneForm(t *testing.T) {
 	typ := m.schema.Schema.Type().TerraformType(context.Background()).(tftypes.Object).AttributeTypes["definition_s3_location"]
 	const live, other, template = `{"Nodes":[]}`, `{"Connections":[]}`, `{"Nodes":[],"Connections":${c}}`
 	type attributes struct {
-		definition, text, bucket, description any
-		values                                map[string]string
+		definition, text, bucket, version, description any
+		values                                         map[string]string
 	}
 	value := func(a attributes) tftypes.Value {
 		location := tftypes.NewValue(typ, nil)
 		if a.bucket != nil {
 			location = tftypes.NewValue(typ, map[string]tftypes.Value{
-				"bucket": tftypes.NewValue(tftypes.String, a.bucket), "key": tfString("k"), "version": tftypes.NewValue(tftypes.String, nil),
+				"bucket": tftypes.NewValue(tftypes.String, a.bucket), "key": tfString("k"), "version": tftypes.NewValue(tftypes.String, a.version),
 			})
 		}
 		return m.value(map[string]tftypes.Value{
@@ -224,6 +224,16 @@ func TestBedrockFlowSendsOneForm(t *testing.T) {
 		"string to S3": {
 			config: attributes{bucket: "b"}, prior: attributes{definition: live, text: template, values: x},
 			planned: attributes{definition: live, text: template, bucket: "b", values: x}, want: attributes{definition: unknown, bucket: "b"},
+			patch: map[string]any{"/Definition": nil, "/DefinitionS3Location": location},
+		},
+		"S3 version dropped": {
+			config: attributes{bucket: "b"}, prior: attributes{definition: live, bucket: "b", version: "v"},
+			planned: attributes{definition: live, bucket: "b", version: "v"}, want: attributes{definition: unknown, bucket: "b"},
+			patch: map[string]any{"/Definition": nil, "/DefinitionS3Location": location},
+		},
+		"S3 object changed and version dropped": {
+			config: attributes{bucket: "b"}, prior: attributes{definition: live, bucket: "b2", version: "v"},
+			planned: attributes{definition: live, bucket: "b", version: "v"}, want: attributes{definition: unknown, bucket: "b"},
 			patch: map[string]any{"/Definition": nil, "/DefinitionS3Location": location},
 		},
 		"string to definition": {

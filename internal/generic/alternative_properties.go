@@ -32,34 +32,34 @@ var alternativePropertiesByType = map[string]alternativeProperties{
 	},
 }
 
-// planAlternativeProperties plans an update that sends one form. A write-only form or modifier that
-// is not configured is planned as null. If a write-only form is configured, the returned one is
-// planned as unknown: the patch then removes it from the model that Cloud Control read.
+// planAlternativeProperties plans an update that sends one form. The write-only forms and modifiers
+// are planned as configured, null members included. If a write-only form is configured, the returned
+// one is planned as unknown: the patch then removes it from the model that Cloud Control read.
 func (r *genericResource) planAlternativeProperties(ctx context.Context, request resource.ModifyPlanRequest, response *resource.ModifyPlanResponse) {
 	ap, ok := alternativePropertiesByType[r.cfTypeName]
 	if !ok || request.Plan.Raw.IsNull() || request.State.Raw.IsNull() {
 		return
 	}
 
-	// configured reports whether the attribute is set, and plans it as null if it is not.
-	configured := func(property string) bool {
+	// planConfigured plans the attribute as configured and reports whether it is set.
+	planConfigured := func(property string) bool {
 		attributePath, ok := r.topLevelAttributePath(property)
 		if !ok {
 			return false
 		}
 		value, ok := r.configuredValue(ctx, attributePath, request, response)
-		if !ok || !value.IsNull() {
-			return ok
+		if !ok {
+			return false
 		}
 		response.Diagnostics.Append(response.Plan.SetAttribute(ctx, attributePath, value)...)
-		return false
+		return !value.IsNull()
 	}
 	var alternative bool
 	for _, property := range ap.alternatives {
-		alternative = configured(property) || alternative
+		alternative = planConfigured(property) || alternative
 	}
 	for _, property := range ap.modifiers {
-		configured(property)
+		planConfigured(property)
 	}
 	if !alternative || response.Diagnostics.HasError() || response.Plan.Raw.Equal(request.State.Raw) {
 		return
