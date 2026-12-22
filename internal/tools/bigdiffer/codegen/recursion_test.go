@@ -237,7 +237,7 @@ func TestJSONShapeOf(t *testing.T) {
 		"Plain":  {"type": "object", "properties": {"Name": {"type": "string"}, "Self": {"$ref": "#/definitions/Plain"}}},
 		"Alias":  {"$ref": "#/definitions/Alias"},
 		"Union":  {"type": "object", "properties": {"Codes": {"type": "array"}}, "oneOf": [
-			{"type": "object", "properties": {"Loop": {"$ref": "#/definitions/Union"}, "Codes": {"type": "string"}}},
+			{"type": "object", "properties": {"Loop": {"$ref": "#/definitions/Union"}, "Codes": {"type": "object", "properties": {"List": {"type": "array"}}}}},
 			{"type": "object", "properties": {"List": {"type": "array"}, "Max": {"type": "number", "default": 10}}},
 			{"required": ["Codes"]}
 		]},

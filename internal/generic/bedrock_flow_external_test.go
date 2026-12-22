@@ -236,6 +236,10 @@ func TestBedrockFlowSendsOneForm(t *testing.T) {
 			planned: attributes{definition: live, bucket: "b", version: "v"}, want: attributes{definition: unknown, bucket: "b"},
 			patch: map[string]any{"/Definition": nil, "/DefinitionS3Location": location},
 		},
+		"definition and string": { // The service refuses it.
+			config: attributes{definition: other, text: template}, prior: attributes{definition: live},
+			planned: attributes{definition: other, text: template}, want: attributes{definition: other, text: template},
+		},
 		"string to definition": {
 			config: attributes{definition: other}, prior: attributes{definition: live, text: template, values: x},
 			planned: attributes{definition: other, text: template, values: x}, want: attributes{definition: other},
@@ -268,11 +272,17 @@ func TestBedrockFlowSendsOneForm(t *testing.T) {
 		if diff := cmp.Diff(m.update(value(test.config), value(test.prior), plan.Raw), test.patch); diff != "" {
 			t.Errorf("%s: unexpected patch (+wanted, -got): %s", name, diff)
 		}
+		if got, want := m.api.updates, min(len(test.patch), 1); got != want {
+			t.Errorf("%s: %d update requests, want %d", name, got, want)
+		}
 	}
 
 	// Creating and destroying keep their plans.
 	null := tftypes.NewValue(m.schema.Schema.Type().TerraformType(context.Background()), nil)
-	created := value(attributes{definition: unknown, text: template, bucket: nil})
+	created := withValues(value(attributes{definition: unknown, text: template}).Type(), map[string]tftypes.Value{
+		"definition": tftypes.NewValue(tftypes.String, unknown), "definition_string": tfString(template),
+		"definition_s3_location": tftypes.NewValue(typ, unknown),
+	})
 	if got := m.plan(value(attributes{text: template}), null, created); !got.Raw.Equal(created) {
 		t.Errorf("create: got %s", got.Raw)
 	}

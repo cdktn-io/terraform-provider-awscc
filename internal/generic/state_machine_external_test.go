@@ -29,8 +29,9 @@ const stateMachineARN = "arn:aws:states:us-east-1:111122223333:stateMachine:m"
 
 // stateMachineAPI is a Cloud Control API that returns model on reads and records update patches.
 type stateMachineAPI struct {
-	model map[string]any
-	patch []map[string]any
+	model   map[string]any
+	patch   []map[string]any
+	updates int
 }
 
 func (a *stateMachineAPI) Do(request *http.Request) (*http.Response, error) {
@@ -50,6 +51,7 @@ func (a *stateMachineAPI) Do(request *http.Request) (*http.Response, error) {
 		}
 		output = map[string]any{"ResourceDescription": map[string]any{"Identifier": stateMachineARN, "Properties": string(properties)}}
 	} else if input.PatchDocument != "" {
+		a.updates++
 		if err := json.Unmarshal([]byte(input.PatchDocument), &a.patch); err != nil {
 			return nil, err
 		}
