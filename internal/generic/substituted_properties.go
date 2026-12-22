@@ -28,15 +28,29 @@ var substitutedProperties = map[string]substitutedProperty{
 
 var placeholderPattern = regexp.MustCompile(`\$\{[^{}]*\}`)
 
-// expandPlaceholders replaces each ${name} in template whose name is in values. It is a single
-// pass: a placeholder inside an inserted value stays as it is, and so does an unknown name.
-func expandPlaceholders(template string, values map[string]string) string {
-	return placeholderPattern.ReplaceAllStringFunc(template, func(placeholder string) string {
-		if value, ok := values[placeholder[len("${"):len(placeholder)-len("}")]]; ok {
-			return value
+// maxExpandedLength is the longest state machine definition the service accepts.
+const maxExpandedLength = 1 << 20
+
+// expandPlaceholders replaces each ${name} in template whose name is in values, then does the same
+// for placeholders in the inserted values, as the service does; an unknown name stays as it is.
+// ok is false for values that refer to each other without end, or a text over the length limit.
+func expandPlaceholders(template string, values map[string]string) (expanded string, ok bool) {
+	for range len(values) + 1 {
+		expanded = placeholderPattern.ReplaceAllStringFunc(template, func(placeholder string) string {
+			if value, ok := values[placeholder[len("${"):len(placeholder)-len("}")]]; ok {
+				return value
+			}
+			return placeholder
+		})
+		if expanded == template {
+			return expanded, true
 		}
-		return placeholder
-	})
+		if len(expanded) > maxExpandedLength {
+			return "", false
+		}
+		template = expanded
+	}
+	return "", false
 }
 
 // alwaysSentAttributePaths returns the attributes that every update sends, changed or not: Cloud
@@ -97,7 +111,7 @@ func (r *genericResource) keepTemplate(ctx context.Context, prior, read *tfsdk.S
 			values[name] = value.ValueString()
 		}
 	}
-	if expandPlaceholders(template.ValueString(), values) == returned.ValueString() {
+	if expanded, ok := expandPlaceholders(template.ValueString(), values); ok && expanded == returned.ValueString() {
 		diags.Append(read.SetAttribute(ctx, templatePath, template)...)
 	}
 

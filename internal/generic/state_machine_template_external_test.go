@@ -5,6 +5,7 @@ package generic_test
 
 import (
 	"context"
+	"fmt"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -28,7 +29,11 @@ func TestStateMachineReadTemplate(t *testing.T) {
 		"shows drift":                   {tfString(`{"a":"${x}"}`), map[string]string{"x": "v"}, `{"a":"other"}`, `{"a":"other"}`},
 		"shows a formatting change":     {tfString(`{"a":"${x}"}`), map[string]string{"x": "v"}, `{"a": "v"}`, `{"a": "v"}`},
 		"unknown placeholder":           {tfString(`${x} ${y}`), map[string]string{"x": "v"}, `v ${y}`, `${x} ${y}`},
-		"value holding a placeholder":   {tfString(`${a} ${b}`), map[string]string{"a": "${b}", "b": "${a}"}, `${b} ${a}`, `${a} ${b}`},
+		"value holding a placeholder":   {tfString(`${a} ${b} ${c} ${z}`), map[string]string{"a": "A-${z}", "z": "Z-${b}", "b": "B", "c": "C-${a}"}, `A-Z-B B C-A-Z-B Z-B`, `${a} ${b} ${c} ${z}`},
+		"value naming itself":           {tfString(`${a}!`), map[string]string{"a": "${a}"}, `${a}!`, `${a}!`},
+		"value naming itself, drift":    {tfString(`${a}!`), map[string]string{"a": "${a}"}, `x`, `x`},
+		"value growing without end":     {tfString(`${a}`), map[string]string{"a": "${a}${a}"}, `${a}${a}`, `${a}${a}`},
+		"values naming each other":      {tfString(`${a}`), map[string]string{"a": "${b}", "b": "${a}"}, `${b}`, `${b}`},
 		"no substitutions":              {tfString(`{"a":"${x}"}`), nil, `{"a":"${x}"}`, `{"a":"${x}"}`},
 		"no substitutions, drift":       {tfString(`{"a":1}`), nil, `{"a":2}`, `{"a":2}`},
 		"import":                        {null, nil, `{"a":"v"}`, `{"a":"v"}`},
@@ -108,6 +113,30 @@ func TestStateMachineUpdatePatch(t *testing.T) {
 		m := newStateMachine(t, map[string]any{"Arn": stateMachineARN, "DefinitionString": `{"a":"old"}`, "StateMachineRevisionId": "rev2"})
 		if diff := cmp.Diff(m.update(test.config, test.prior, test.planned), test.want); diff != "" {
 			t.Errorf("%s: unexpected patch (+wanted, -got): %s", name, diff)
+		}
+	}
+}
+
+// A chain as long as the map settles; doubling values stop at the length limit.
+func TestStateMachineReadTemplateLongChains(t *testing.T) {
+	t.Parallel()
+
+	chain, doubling := map[string]string{"n0": "end"}, map[string]string{"n0": "end"}
+	for i := 1; i < 40; i++ {
+		chain[fmt.Sprintf("n%d", i)] = fmt.Sprintf("${n%d}", i-1)
+		doubling[fmt.Sprintf("n%d", i)] = fmt.Sprintf("${n%d}${n%d}", i-1, i-1)
+	}
+	for want, values := range map[string]map[string]string{"${n39}": chain, "end": doubling} {
+		m := newStateMachine(t, map[string]any{"Arn": stateMachineARN, "DefinitionString": "end"})
+		state := m.read(m.value(map[string]tftypes.Value{
+			"definition_string": tfString("${n39}"), "definition_substitutions": tfStringMap(values),
+		}))
+		var got types.String
+		if diags := state.GetAttribute(context.Background(), path.Root("definition_string"), &got); diags.HasError() {
+			t.Fatal(diags)
+		}
+		if got.ValueString() != want {
+			t.Errorf("got %s, want %s", got, want)
 		}
 	}
 }
