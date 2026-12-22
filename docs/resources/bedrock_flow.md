@@ -15,7 +15,7 @@ Set only one of `definition`, `definition_string` and `definition_s3_location`: 
 
 ### Definition as a JSON document
 
-`definition` is one JSON string, written with `jsonencode`. Its keys are the CloudFormation property names, such as `Nodes` and `Connections`. Leave a member out instead of setting it to `null`.
+`definition` is one JSON string, written with `jsonencode`. Its keys are the CloudFormation property names, such as `Nodes` and `Connections`. Leave a member out instead of setting it to `null`. Always set `MaxIterations` in the configuration of a `LoopController` node: without it the service fails with an internal error.
 
 ```terraform
 resource "awscc_bedrock_flow" "example" {
