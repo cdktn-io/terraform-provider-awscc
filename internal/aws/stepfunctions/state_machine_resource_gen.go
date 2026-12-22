@@ -152,7 +152,7 @@ func stateMachineResource(ctx context.Context) (resource.Resource, error) {
 		//
 		//	{
 		//	  "additionalProperties": false,
-		//	  "description": "Each value is a string, a number or a boolean in CloudFormation and a string here: Terraform converts a number or boolean to its string form.",
+		//	  "description": "Each value is a string, an integer or a boolean in CloudFormation and a string here: Terraform converts any other value to its string form.",
 		//	  "patternProperties": {
 		//	    "": {
 		//	      "type": "string"
@@ -163,7 +163,7 @@ func stateMachineResource(ctx context.Context) (resource.Resource, error) {
 		"definition_substitutions": // Pattern: ""
 		schema.MapAttribute{        /*START ATTRIBUTE*/
 			ElementType: types.StringType,
-			Description: "Each value is a string, a number or a boolean in CloudFormation and a string here: Terraform converts a number or boolean to its string form.",
+			Description: "Each value is a string, an integer or a boolean in CloudFormation and a string here: Terraform converts any other value to its string form.",
 			Optional:    true,
 			Computed:    true,
 			PlanModifiers: []planmodifier.Map{ /*START PLAN MODIFIERS*/

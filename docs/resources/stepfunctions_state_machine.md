@@ -116,7 +116,7 @@ resource "awscc_stepfunctions_state_machine" "sfn_stepmachine" {
 - `definition` (String)
 - `definition_s3_location` (Attributes) (see [below for nested schema](#nestedatt--definition_s3_location))
 - `definition_string` (String)
-- `definition_substitutions` (Map of String) Each value is a string, a number or a boolean in CloudFormation and a string here: Terraform converts a number or boolean to its string form.
+- `definition_substitutions` (Map of String) Each value is a string, an integer or a boolean in CloudFormation and a string here: Terraform converts any other value to its string form.
 - `encryption_configuration` (Attributes) (see [below for nested schema](#nestedatt--encryption_configuration))
 - `logging_configuration` (Attributes) (see [below for nested schema](#nestedatt--logging_configuration))
 - `state_machine_name` (String)

@@ -7,7 +7,9 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"slices"
+	"strings"
 )
 
 // scalarUnionMapValuesAsString rewrites a CloudFormation resource schema
@@ -24,8 +26,8 @@ import (
 // accepts a string for every value, so what is written is valid as is. The
 // runtime translator reads a number or boolean back as its string form.
 //
-// Only unions whose branches are all bare scalar types and include string are
-// rewritten; the map gets a description saying so. A schema without one is
+// Only bare unions whose branches are all bare scalar types and include string
+// are rewritten; the map gets a description saying so. A schema without one is
 // returned as the same bytes.
 func scalarUnionMapValuesAsString(schema []byte) ([]byte, error) {
 	dec := json.NewDecoder(bytes.NewReader(schema))
@@ -49,8 +51,27 @@ func scalarUnionMapValuesAsString(schema []byte) ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
-// scalarUnionMapNote is appended to the description of a rewritten map.
-const scalarUnionMapNote = "Each value is a string, a number or a boolean in CloudFormation and a string here: Terraform converts a number or boolean to its string form."
+// scalarTypes are the JSON Schema scalar types with the words the note uses for them, in its order.
+var scalarTypes = []struct{ name, noun string }{
+	{"string", "a string"}, {"integer", "an integer"}, {"number", "a number"}, {"boolean", "a boolean"},
+}
+
+// scalarUnionMapNote returns the text appended to the description of a map whose values may be of
+// any of types in CloudFormation, or "" when string is the only one.
+func scalarUnionMapNote(types map[string]bool) string {
+	var nouns []string
+	for _, scalar := range scalarTypes {
+		if types[scalar.name] {
+			nouns = append(nouns, scalar.noun)
+		}
+	}
+	if len(nouns) < 2 {
+		return ""
+	}
+	last := len(nouns) - 1
+	return fmt.Sprintf("Each value is %s or %s in CloudFormation and a string here: Terraform converts any other value to its string form.",
+		strings.Join(nouns[:last], ", "), nouns[last])
+}
 
 // rewriteScalarUnionMaps rewrites, in place, every schema under v whose
 // patternProperties values are scalar unions, and reports whether it rewrote any.
@@ -59,19 +80,18 @@ func rewriteScalarUnionMaps(v any) bool {
 	switch v := v.(type) {
 	case map[string]any:
 		if patterns, ok := v["patternProperties"].(map[string]any); ok {
-			found := false
+			types := make(map[string]bool)
 			for pattern, value := range patterns {
-				if isStringScalarUnion(value) {
+				if union := stringScalarUnion(value); union != nil {
 					patterns[pattern] = map[string]any{"type": "string"}
-					found = true
+					maps.Copy(types, union)
 				}
 			}
-			if found {
-				description := scalarUnionMapNote
-				if existing, ok := v["description"].(string); ok && existing != "" {
-					description = existing + "\n\n" + description
+			if len(types) > 0 {
+				description, _ := v["description"].(string)
+				if note := scalarUnionMapNote(types); note != "" {
+					v["description"] = strings.TrimPrefix(description+"\n\n"+note, "\n\n")
 				}
-				v["description"] = description
 				rewritten = true
 			}
 		}
@@ -86,36 +106,33 @@ func rewriteScalarUnionMaps(v any) bool {
 	return rewritten
 }
 
-// isStringScalarUnion reports whether schema is an untyped anyOf or oneOf whose
-// branches are each nothing but a scalar "type", one of them string.
-func isStringScalarUnion(schema any) bool {
+// stringScalarUnion returns the types of a schema that is nothing but an anyOf or oneOf whose
+// branches are each nothing but a scalar "type", one of them string. It returns nil for any other
+// schema: a keyword beside the union or in a branch would be lost in a plain string.
+func stringScalarUnion(schema any) map[string]bool {
 	object, ok := schema.(map[string]any)
-	if !ok || object["type"] != nil {
-		return false
+	if !ok || len(object) != 1 {
+		return nil
 	}
-	var branches []any
-	for _, keyword := range []string{"anyOf", "oneOf"} {
-		if b, ok := object[keyword].([]any); ok {
-			if branches != nil {
-				return false
-			}
-			branches = b
-		}
+	branches, ok := object["anyOf"].([]any)
+	if !ok {
+		branches, _ = object["oneOf"].([]any)
 	}
-	if len(branches) == 0 {
-		return false
-	}
-	hasString := false
+
+	types := make(map[string]bool)
 	for _, branch := range branches {
 		branch, ok := branch.(map[string]any)
 		if !ok || len(branch) != 1 {
-			return false
+			return nil
 		}
 		typ, _ := branch["type"].(string)
-		if !slices.Contains([]string{"string", "integer", "number", "boolean"}, typ) {
-			return false
+		if !slices.ContainsFunc(scalarTypes, func(scalar struct{ name, noun string }) bool { return scalar.name == typ }) {
+			return nil
 		}
-		hasString = hasString || typ == "string"
+		types[typ] = true
 	}
-	return hasString
+	if !types["string"] {
+		return nil
+	}
+	return types
 }
