@@ -8364,13 +8364,6 @@ resource_schema "aws_stepfunctions_activity" {
 
 resource_schema "aws_stepfunctions_state_machine" {
   cloudformation_type_name = "AWS::StepFunctions::StateMachine"
-  frozen_since             = "2022-02-17"
-
-  # Latest schema updates are suppressed.
-  # git checkout internal/service/cloudformation/schemas/AWS_StepFunctions_StateMachine.json
-  # Suppression Reason: DefinitionSubstitutions is of unsupported type: key-value map of .
-  # https://github.com/hashicorp/terraform-provider-awscc/issues/1530
-  frozen_reason = "manual: DefinitionSubstitutions is of unsupported type: key-value map of . https://github.com/hashicorp/terraform-provider-awscc/issues/1530"
 }
 
 resource_schema "aws_stepfunctions_state_machine_alias" {

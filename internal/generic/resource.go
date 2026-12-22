@@ -654,6 +654,11 @@ func (r *genericResource) Read(ctx context.Context, request resource.ReadRequest
 		}
 	}
 
+	response.Diagnostics.Append(r.keepTemplate(ctx, &request.State, &response.State)...)
+	if response.Diagnostics.HasError() {
+		return
+	}
+
 	// Set the "id" attribute.
 	if err := r.setId(ctx, id, &response.State); err != nil {
 		response.Diagnostics.Append(ResourceIdentifierNotSetDiag(err))
@@ -695,10 +700,17 @@ func (r *genericResource) Update(ctx context.Context, request resource.UpdateReq
 		return
 	}
 
-	// Clear any write-only values.
+	// Clear any write-only values and any template with placeholders.
 	// This forces patch document generation to always add values.
 	currentStateRaw := currentState.Raw
-	if len(r.writeOnlyAttributePaths) > 0 {
+	clearedPaths, diags := r.alwaysSentAttributePaths(ctx, request.Config)
+	response.Diagnostics.Append(diags...)
+	revisionPath, diags := r.unknownRevisionPath(ctx, request.Plan)
+	response.Diagnostics.Append(diags...)
+	if response.Diagnostics.HasError() {
+		return
+	}
+	if clearedPaths = append(clearedPaths, revisionPath...); len(clearedPaths) > 0 {
 		currentStateRaw, err = tftypes.Transform(currentStateRaw, func(tfPath *tftypes.AttributePath, val tftypes.Value) (tftypes.Value, error) {
 			if len(tfPath.Steps()) < 1 {
 				return val, nil
@@ -709,8 +721,8 @@ func (r *genericResource) Update(ctx context.Context, request resource.UpdateReq
 				return val, ccdiag.DiagnosticsError(diags)
 			}
 
-			for _, woPath := range r.writeOnlyAttributePaths {
-				if woPath.Equal(path) {
+			for _, clearedPath := range clearedPaths {
+				if clearedPath.Equal(path) {
 					return tftypes.NewValue(val.Type(), nil), nil
 				}
 			}
@@ -754,7 +766,7 @@ func (r *genericResource) Update(ctx context.Context, request resource.UpdateReq
 		return
 	}
 
-	patchDocument, diags := r.removeUndeclaredReadOnlyProperties(ctx, conn, id, patchDocument)
+	patchDocument, diags = r.removeUndeclaredReadOnlyProperties(ctx, conn, id, patchDocument)
 	response.Diagnostics.Append(diags...)
 	if response.Diagnostics.HasError() {
 		return
@@ -951,6 +963,15 @@ func (r *genericResource) ConfigValidators(context.Context) []resource.ConfigVal
 	return validators
 }
 
+var _ resource.ResourceWithModifyPlan = (*genericResource)(nil)
+
+// ModifyPlan applies the per-type plan rules; a type without any keeps its plan.
+func (r *genericResource) ModifyPlan(ctx context.Context, request resource.ModifyPlanRequest, response *resource.ModifyPlanResponse) {
+	r.planKeyedList(ctx, request, response)
+	r.planExcludedMembers(ctx, request, response)
+	r.planRevision(ctx, request, response)
+}
+
 // describe returns the live state of the specified resource.
 func (r *genericResource) describe(ctx context.Context, conn *cloudcontrol.Client, id string) (*cctypes.ResourceDescription, error) {
 	return tfcloudcontrol.FindResourceByTypeNameAndID(ctx, conn, r.provider.RoleARN(ctx), r.cfTypeName, id)
@@ -1057,6 +1078,20 @@ func (r *genericResource) bootstrapContextWithProviderMeta(ctx context.Context, 
 	}
 
 	return ctx
+}
+
+// topLevelAttributePath returns the path of the attribute for a top-level CloudFormation property.
+func (r *genericResource) topLevelAttributePath(property string) (path.Path, bool) {
+	names := r.cfToTfNameMap
+	if r.pathAwareNames {
+		names = r.pathCfToTfNameMap
+	}
+	name, ok := names[property]
+	if !ok {
+		return path.Empty(), false
+	}
+	_, ok = r.tfSchema.Attributes[name]
+	return path.Root(name), ok
 }
 
 // propertyPathToAttributePath returns the AttributePath for the specified JSON Pointer property path.

@@ -287,11 +287,16 @@ func schemaIsDeRecursed(cfTypeSchemaFile string) (bool, error) {
 // document is parsed, so the emitter renders it as a JSON string attribute.
 // Without it Expand turns a recursive definition into a cyclic Property graph
 // (a resolved "$ref" shares the definition's Properties map) that the emitter
-// descends until the Go stack overflows. The schema file itself is not changed.
+// descends until the Go stack overflows. Every row also gets
+// scalarUnionMapValuesAsString. The schema file itself is not changed.
 func NewResource(resourceType, cfTypeSchemaFile string, recursiveAsJSON bool) (*Resource, error) {
 	schemaBytes, err := os.ReadFile(cfTypeSchemaFile)
 	if err != nil {
 		return nil, fmt.Errorf("reading CloudFormation Resource Type Schema file: %w", err)
+	}
+
+	if schemaBytes, err = scalarUnionMapValuesAsString(schemaBytes); err != nil {
+		return nil, err
 	}
 
 	if recursiveAsJSON {

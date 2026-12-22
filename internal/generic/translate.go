@@ -499,10 +499,19 @@ func (t toTerraform) valueFromRaw(ctx context.Context, schema typeAtTerraformPat
 	//
 	// Primitive types.
 	//
+	// CloudFormation can return a number or boolean for a string attribute (a map of several
+	// scalar types is generated as a map of strings): use its string form. Numbers are
+	// decoded as float64 first, so integers beyond 2^53 lose precision.
 	case bool:
+		if typ.Is(tftypes.String) {
+			return tftypes.NewValue(tftypes.String, strconv.FormatBool(v)), nil
+		}
 		return tftypes.NewValue(tftypes.Bool, v), nil
 
 	case float64:
+		if typ.Is(tftypes.String) {
+			return tftypes.NewValue(tftypes.String, strconv.FormatFloat(v, 'f', -1, 64)), nil
+		}
 		return tftypes.NewValue(tftypes.Number, v), nil
 
 	case string:

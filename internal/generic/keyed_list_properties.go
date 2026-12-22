@@ -246,12 +246,10 @@ func decodeJSONObject(s string) (map[string]any, error) {
 	return m, nil
 }
 
-var _ resource.ResourceWithModifyPlan = (*genericResource)(nil)
-
-// ModifyPlan plans the type's keyed list element by element, matched by key against prior state
+// planKeyedList plans the type's keyed list element by element, matched by key against prior state
 // rather than by position: a configured element's Computed values come from the prior element of
 // the same key, or are unknown for a new element. Changing or removing an existing element is an error.
-func (r *genericResource) ModifyPlan(ctx context.Context, request resource.ModifyPlanRequest, response *resource.ModifyPlanResponse) {
+func (r *genericResource) planKeyedList(ctx context.Context, request resource.ModifyPlanRequest, response *resource.ModifyPlanResponse) {
 	kl, tfList, tfKey, attributes, ok := r.keyedList()
 	if !ok || request.Plan.Raw.IsNull() || request.State.Raw.IsNull() {
 		return

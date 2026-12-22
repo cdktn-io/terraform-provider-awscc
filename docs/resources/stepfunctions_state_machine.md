@@ -116,7 +116,8 @@ resource "awscc_stepfunctions_state_machine" "sfn_stepmachine" {
 - `definition` (String)
 - `definition_s3_location` (Attributes) (see [below for nested schema](#nestedatt--definition_s3_location))
 - `definition_string` (String)
-- `definition_substitutions` (Map of String)
+- `definition_substitutions` (Map of String) Each value is a string, an integer or a boolean in CloudFormation and a string here: Terraform converts any other value to its string form.
+- `encryption_configuration` (Attributes) (see [below for nested schema](#nestedatt--encryption_configuration))
 - `logging_configuration` (Attributes) (see [below for nested schema](#nestedatt--logging_configuration))
 - `state_machine_name` (String)
 - `state_machine_type` (String)
@@ -128,6 +129,7 @@ resource "awscc_stepfunctions_state_machine" "sfn_stepmachine" {
 - `arn` (String)
 - `id` (String) Uniquely identifies the resource.
 - `name` (String)
+- `state_machine_revision_id` (String)
 
 <a id="nestedatt--definition_s3_location"></a>
 ### Nested Schema for `definition_s3_location`
@@ -137,6 +139,16 @@ Optional:
 - `bucket` (String)
 - `key` (String)
 - `version` (String)
+
+
+<a id="nestedatt--encryption_configuration"></a>
+### Nested Schema for `encryption_configuration`
+
+Optional:
+
+- `kms_data_key_reuse_period_seconds` (Number)
+- `kms_key_id` (String)
+- `type` (String)
 
 
 <a id="nestedatt--logging_configuration"></a>
