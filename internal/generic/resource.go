@@ -777,7 +777,7 @@ func (r *genericResource) Update(ctx context.Context, request resource.UpdateReq
 	if response.Diagnostics.HasError() {
 		return
 	}
-	if skipUpdate {
+	if skipUpdate || r.sendsNothing(patchDocument) {
 		r.updateWithoutPatch(ctx, id, request, response)
 		return
 	}
@@ -969,6 +969,7 @@ var _ resource.ResourceWithModifyPlan = (*genericResource)(nil)
 func (r *genericResource) ModifyPlan(ctx context.Context, request resource.ModifyPlanRequest, response *resource.ModifyPlanResponse) {
 	r.planKeyedList(ctx, request, response)
 	r.planExcludedMembers(ctx, request, response)
+	r.planAlternativeProperties(ctx, request, response)
 	r.planRevision(ctx, request, response)
 }
 

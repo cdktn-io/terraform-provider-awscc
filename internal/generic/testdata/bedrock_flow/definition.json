@@ -1,0 +1,110 @@
+{
+  "Nodes": [
+    {
+      "Name": "Start",
+      "Type": "Input",
+      "Configuration": { "Input": {} },
+      "Outputs": [{ "Name": "document", "Type": "String" }]
+    },
+    {
+      "Name": "Summarize",
+      "Type": "Prompt",
+      "Configuration": {
+        "Prompt": {
+          "SourceConfiguration": {
+            "Inline": {
+              "ModelId": "amazon.nova-lite-v1:0",
+              "TemplateType": "TEXT",
+              "TemplateConfiguration": { "Text": { "Text": "Summarize: {{text}}", "InputVariables": [{ "Name": "text" }] } },
+              "InferenceConfiguration": { "Text": { "MaxTokens": 512, "Temperature": 0.25 } }
+            }
+          }
+        }
+      },
+      "Inputs": [{ "Name": "text", "Type": "String", "Expression": "$.data" }],
+      "Outputs": [{ "Name": "modelCompletion", "Type": "String" }]
+    },
+    {
+      "Name": "Check",
+      "Type": "Condition",
+      "Configuration": {
+        "Condition": { "Conditions": [{ "Name": "isShort", "Expression": "summary == \"short\"" }, { "Name": "default" }] }
+      },
+      "Inputs": [{ "Name": "summary", "Type": "String", "Expression": "$.data" }]
+    },
+    {
+      "Name": "Refine",
+      "Type": "Loop",
+      "Configuration": {
+        "Loop": {
+          "Definition": {
+            "Nodes": [
+              {
+                "Name": "LoopStart",
+                "Type": "LoopInput",
+                "Configuration": { "LoopInput": {} },
+                "Outputs": [{ "Name": "draft", "Type": "String" }]
+              },
+              {
+                "Name": "Rewrite",
+                "Type": "Prompt",
+                "Configuration": {
+                  "Prompt": {
+                    "SourceConfiguration": {
+                      "Inline": {
+                        "ModelId": "amazon.nova-lite-v1:0",
+                        "TemplateType": "TEXT",
+                        "TemplateConfiguration": { "Text": { "Text": "Say hello in one word." } },
+                        "InferenceConfiguration": { "Text": { "Temperature": 0 } }
+                      }
+                    }
+                  }
+                },
+                "Outputs": [{ "Name": "modelCompletion", "Type": "String" }]
+              },
+              {
+                "Name": "LoopEnd",
+                "Type": "LoopController",
+                "Configuration": { "LoopController": { "ContinueCondition": { "Name": "again", "Expression": "draft != \"done\"" } } },
+                "Inputs": [{ "Name": "draft", "Type": "String", "Expression": "$.data", "Category": "LoopCondition" }]
+              }
+            ],
+            "Connections": [
+              {
+                "Name": "RewriteToEnd",
+                "Source": "Rewrite",
+                "Target": "LoopEnd",
+                "Type": "Data",
+                "Configuration": { "Data": { "SourceOutput": "modelCompletion", "TargetInput": "draft" } }
+              }
+            ]
+          }
+        }
+      },
+      "Inputs": [{ "Name": "draft", "Type": "String", "Expression": "$.data" }],
+      "Outputs": [{ "Name": "result", "Type": "String" }]
+    },
+    {
+      "Name": "End",
+      "Type": "Output",
+      "Configuration": { "Output": {} },
+      "Inputs": [{ "Name": "document", "Type": "String", "Expression": "$.data" }]
+    }
+  ],
+  "Connections": [
+    {
+      "Name": "StartToSummarize",
+      "Source": "Start",
+      "Target": "Summarize",
+      "Type": "Data",
+      "Configuration": { "Data": { "SourceOutput": "document", "TargetInput": "text" } }
+    },
+    {
+      "Name": "CheckToRefine",
+      "Source": "Check",
+      "Target": "Refine",
+      "Type": "Conditional",
+      "Configuration": { "Conditional": { "Condition": "default" } }
+    }
+  ]
+}

@@ -83,7 +83,7 @@ func (a *stateMachineAPI) Region(context.Context) string                      { 
 func (a *stateMachineAPI) RegisterLogger(ctx context.Context) context.Context { return ctx }
 func (a *stateMachineAPI) RoleARN(context.Context) string                     { return "" }
 
-// stateMachine drives the generated awscc_stepfunctions_state_machine resource against an API.
+// stateMachine drives a generated resource, awscc_stepfunctions_state_machine by default, against an API.
 type stateMachine struct {
 	t        *testing.T
 	api      *stateMachineAPI
@@ -94,9 +94,14 @@ type stateMachine struct {
 
 func newStateMachine(t *testing.T, model map[string]any) *stateMachine {
 	t.Helper()
+	return newTestResource(t, "awscc_stepfunctions_state_machine", model)
+}
+
+func newTestResource(t *testing.T, name string, model map[string]any) *stateMachine {
+	t.Helper()
 	ctx := context.Background()
 
-	r, err := registry.ResourceFactories()["awscc_stepfunctions_state_machine"](ctx)
+	r, err := registry.ResourceFactories()[name](ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
