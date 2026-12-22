@@ -654,6 +654,11 @@ func (r *genericResource) Read(ctx context.Context, request resource.ReadRequest
 		}
 	}
 
+	response.Diagnostics.Append(r.keepTemplate(ctx, &request.State, &response.State)...)
+	if response.Diagnostics.HasError() {
+		return
+	}
+
 	// Set the "id" attribute.
 	if err := r.setId(ctx, id, &response.State); err != nil {
 		response.Diagnostics.Append(ResourceIdentifierNotSetDiag(err))
@@ -695,18 +700,17 @@ func (r *genericResource) Update(ctx context.Context, request resource.UpdateReq
 		return
 	}
 
-	// Clear any write-only values and a revision that the update changes.
+	// Clear any write-only values and any template with placeholders.
 	// This forces patch document generation to always add values.
 	currentStateRaw := currentState.Raw
-	clearedPaths, diags := r.unknownRevisionPath(ctx, request.Plan)
+	clearedPaths, diags := r.alwaysSentAttributePaths(ctx, request.Config)
+	response.Diagnostics.Append(diags...)
+	revisionPath, diags := r.unknownRevisionPath(ctx, request.Plan)
 	response.Diagnostics.Append(diags...)
 	if response.Diagnostics.HasError() {
 		return
 	}
-	for _, writeOnlyPath := range r.writeOnlyAttributePaths {
-		clearedPaths = append(clearedPaths, *writeOnlyPath)
-	}
-	if len(clearedPaths) > 0 {
+	if clearedPaths = append(clearedPaths, revisionPath...); len(clearedPaths) > 0 {
 		currentStateRaw, err = tftypes.Transform(currentStateRaw, func(tfPath *tftypes.AttributePath, val tftypes.Value) (tftypes.Value, error) {
 			if len(tfPath.Steps()) < 1 {
 				return val, nil
