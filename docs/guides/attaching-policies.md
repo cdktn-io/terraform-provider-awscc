@@ -76,6 +76,10 @@ Leave `managed_policy_name` out. With a fixed name, the new policy collides with
 
 ~> **NOTE:** A role that sets `managed_policy_arns` owns its list of managed policies. A policy that something else attached to the role shows up in the plan and is detached at the next apply. Attach every managed policy of a role in one place.
 
+~> **NOTE:** To take the last managed policy off a role, set `managed_policy_arns = []`. If you remove the argument instead, the plan shows no change and the role keeps the policy.
+
+A policy document that refers to the role in `managed_policy_arns`, for example to its ARN, makes a dependency cycle. Write the ARN from fixed values in that case, or use an inline policy.
+
 ### Repairing a policy that cannot be deleted
 
 If a destroy already failed with the error above, detach the policy and run the destroy again:
